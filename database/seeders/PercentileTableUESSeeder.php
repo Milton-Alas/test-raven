@@ -9,6 +9,7 @@ class PercentileTableUESSeeder extends Seeder
 {
     public function run(): void
     {
+        $this->call(DiagnosticRangeUESSeeder::class);
 
         $ageGroups = [
             ['min' => 12, 'max' => 12],
@@ -34,11 +35,13 @@ class PercentileTableUESSeeder extends Seeder
 
         foreach ($ageGroups as $groupIndex => $group) {
             foreach ($baremo as $percentile => $scores) {
-                //Validación para valores nulos
-                if (is_null($scores[$groupIndex])) {
+                // La tabla fuente no proporciona P5 para los grupos de 22 años en adelante.
+                if ($scores[$groupIndex] === null) {
                     continue;
                 }
-                PercentileTable::updateOrCreate(
+                // El baremo forma parte del historial psicométrico: no sobrescribir
+                // registros que ya pudieron usarse para calcular resultados.
+                PercentileTable::firstOrCreate(
                     [
                         'age_min' => $group['min'],
                         'age_max' => $group['max'],

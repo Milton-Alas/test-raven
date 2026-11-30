@@ -13,6 +13,7 @@ class DiagnosticRange extends Model
     protected $fillable = [
         'percentile_min',
         'percentile_max',
+        'norm_group',
         'range_number',
         'range_label',
         'diagnostic_label',
@@ -41,6 +42,11 @@ class DiagnosticRange extends Model
     {
         return $query->where('percentile_min', '<=', $percentile)
             ->where('percentile_max', '>=', $percentile);
+    }
+
+    public function scopeForNormGroup($query, string $normGroup = 'montevideo')
+    {
+        return $query->where('norm_group', $normGroup);
     }
 
     // Accessors

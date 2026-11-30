@@ -88,11 +88,15 @@ class DiagnosticRangeSeeder extends Seeder
             ],
         ];
 
-        // Limpiar y reinsertar para actualizar de 5 a 9 rangos
-        DiagnosticRange::truncate();
-
         foreach ($ranges as $range) {
-            DiagnosticRange::create($range);
+            DiagnosticRange::firstOrCreate(
+                [
+                    'percentile_min' => $range['percentile_min'],
+                    'percentile_max' => $range['percentile_max'],
+                    'norm_group' => 'montevideo',
+                ],
+                [...$range, 'norm_group' => 'montevideo']
+            );
         }
     }
 }

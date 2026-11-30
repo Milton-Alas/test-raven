@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Log;
 
 class ResultCalculatorService
 {
+    private const NORM_GROUP = 'ues_2026';
+
     /**
      * Calcular todos los resultados del test
      */
@@ -40,7 +42,7 @@ class ResultCalculatorService
             $percentile = $this->findPercentile($totalScore, (int) $candidate->age);
 
             // 3. Buscar diagnóstico según percentil (tabla separada)
-            $diagnostic = $this->findDiagnostic($percentile);
+            $diagnostic = $this->findDiagnostic($percentile, self::NORM_GROUP);
 
             // 4. Validar discrepancia por serie (tabla exacta)
             $discrepancyCheck = $this->validateDiscrepancy($totalScore, $scores);
@@ -122,7 +124,7 @@ class ResultCalculatorService
     /**
      * Buscar percentil en tabla normalizada (solo percentiles)
      */
-    private function findPercentile(int $rawScore, int $age, string $normGroup = 'montevideo'): int
+    private function findPercentile(int $rawScore, int $age, string $normGroup = self::NORM_GROUP): ?int
     {
         // Buscar puntaje exacto para la edad
         $record = PercentileTable::active()
@@ -143,7 +145,7 @@ class ResultCalculatorService
 
         if (!$record) {
             Log::warning("No se encontró percentil para edad {$age} y puntaje {$rawScore}");
-            return 50; // Default: percentil 50 (promedio)
+            return null;
         }
 
         return $record->percentile;
@@ -152,9 +154,20 @@ class ResultCalculatorService
     /**
      * Buscar diagnóstico según percentil (tabla separada)
      */
-    private function findDiagnostic(int $percentile): array
+    private function findDiagnostic(?int $percentile, string $normGroup = self::NORM_GROUP): array
     {
-        $record = DiagnosticRange::forPercentile($percentile)->first();
+        if ($percentile === null) {
+            return [
+                'range_number' => null,
+                'range_label' => null,
+                'diagnostic_label' => null,
+                'interpretation' => 'La tabla de baremos no proporciona un percentil para este puntaje y edad.',
+            ];
+        }
+
+        $record = DiagnosticRange::forPercentile($percentile)
+            ->forNormGroup($normGroup)
+            ->first();
 
         if (!$record) {
             return [
