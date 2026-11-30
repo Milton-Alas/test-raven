@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Models\TestResult;
 use App\Models\DiagnosticRange;
+use App\Support\NormGroup;
 use Filament\Widgets\ChartWidget;
 
 class ResultsChartWidget extends ChartWidget
@@ -16,10 +17,31 @@ class ResultsChartWidget extends ChartWidget
 
     protected ?string $maxHeight = '300px';
 
+    public function mount(): void
+    {
+        // Baremo vigente por defecto; el filtro permite consultar el de Montevideo.
+        $this->filter ??= NormGroup::default();
+
+        parent::mount();
+    }
+
+    protected function getFilters(): ?array
+    {
+        return NormGroup::options();
+    }
+
     protected function getData(): array
     {
-        // Obtener rangos diagnósticos ordenados por número (I, II, III, etc.)
-        $ranges = DiagnosticRange::orderBy('range_number', 'asc')->get();
+        // Un solo registro por número de rango (I–V): el resultado guarda el
+        // número, no el sub-rango (II+/II, IV+/IV), así que contar por registro
+        // repetiría los mismos candidatos.
+        $ranges = DiagnosticRange::forNormGroup($this->normGroup())
+            ->orderBy('range_number')
+            ->orderByDesc('percentile_min')
+            ->get()
+            ->unique('range_number')
+            ->sortBy('range_number')
+            ->values();
 
         $data = [];
         $labels = [];
@@ -39,7 +61,7 @@ class ResultsChartWidget extends ChartWidget
                 ->where('diagnostic_range', $range->range_number)
                 ->count();
 
-            $labels[] = "Rango {$range->range_roman} ({$range->range_label})";
+            $labels[] = "Rango {$range->range_label} ({$range->diagnostic_label})";
             $data[] = $count;
         }
 
@@ -54,6 +76,11 @@ class ResultsChartWidget extends ChartWidget
             ],
             'labels' => $labels,
         ];
+    }
+
+    private function normGroup(): string
+    {
+        return $this->filter ?: NormGroup::default();
     }
 
     protected function getType(): string

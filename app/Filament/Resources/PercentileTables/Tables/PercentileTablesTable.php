@@ -3,8 +3,10 @@
 namespace App\Filament\Resources\PercentileTables\Tables;
 
 use App\Models\PercentileTable;
+use App\Support\NormGroup;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 
@@ -56,6 +58,13 @@ class PercentileTablesTable
             ->defaultSort('age_min', 'asc')
             ->defaultPaginationPageOption(50)
             ->filters([
+                // Baremo vigente por defecto; el de Montevideo se elige desde el filtro.
+                SelectFilter::make('norm_group')
+                    ->label('Baremo')
+                    ->options(NormGroup::options())
+                    ->default(NormGroup::default())
+                    ->native(false),
+
                 TernaryFilter::make('is_active')
                     ->label('Estado de Baremo')
                     ->placeholder('Todos')

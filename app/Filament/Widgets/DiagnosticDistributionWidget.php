@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Models\TestResult;
 use App\Models\DiagnosticRange;
+use App\Support\NormGroup;
 use Filament\Widgets\ChartWidget;
 
 class DiagnosticDistributionWidget extends ChartWidget
@@ -16,9 +17,32 @@ class DiagnosticDistributionWidget extends ChartWidget
 
     protected ?string $maxHeight = '300px';
 
+    public function mount(): void
+    {
+        // Baremo vigente por defecto; el filtro permite consultar el de Montevideo.
+        $this->filter ??= NormGroup::default();
+
+        parent::mount();
+    }
+
+    protected function getFilters(): ?array
+    {
+        return NormGroup::options();
+    }
+
     protected function getData(): array
     {
-        $ranges = DiagnosticRange::orderBy('range_number')->get();
+        // Un solo registro por número de rango (I–V): el resultado guarda el
+        // número, no el sub-rango (II+/II, IV+/IV), así que contar por registro
+        // repetiría los mismos candidatos.
+        $ranges = DiagnosticRange::forNormGroup($this->normGroup())
+            ->orderBy('range_number')
+            ->orderByDesc('percentile_min')
+            ->get()
+            ->unique('range_number')
+            ->sortBy('range_number')
+            ->values();
+
         // Usamos where('is_valid', true) para asegurar compatibilidad directa
         $totalResults = TestResult::where('is_valid', true)->count();
 
@@ -42,7 +66,7 @@ class DiagnosticDistributionWidget extends ChartWidget
                 ? round(($count / $totalResults) * 100, 1)
                 : 0;
 
-            $labels[] = "{$range->range_roman} - {$range->range_label} ({$percentage}%)";
+            $labels[] = "Rango {$range->range_label} ({$range->diagnostic_label}) — {$percentage}%";
             $data[] = $count;
         }
 
@@ -58,6 +82,11 @@ class DiagnosticDistributionWidget extends ChartWidget
             ],
             'labels' => $labels,
         ];
+    }
+
+    private function normGroup(): string
+    {
+        return $this->filter ?: NormGroup::default();
     }
 
     protected function getType(): string

@@ -329,7 +329,11 @@
     @php
         $candidate = $result->candidate;
         $session = $result->testSession;
+        // El informe usa el baremo vigente (UES 2026). Sin filtrar por
+        // norm_group, con ambos baremos cargados se tomaría la interpretación de
+        // Montevideo (fila más antigua) en lugar de la de la UES.
         $interpretation = \App\Models\DiagnosticRange::query()
+            ->where('norm_group', \App\Support\NormGroup::default())
             ->where('range_number', $result->diagnostic_range)
             ->value('interpretation');
     @endphp
