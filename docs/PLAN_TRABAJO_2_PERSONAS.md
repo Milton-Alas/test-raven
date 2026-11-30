@@ -8,16 +8,18 @@ ramas se pueden desarrollar en paralelo y mergear sin conflictos de Git.
 
 - Ya en `main`: baremo UES 2026 (`PercentileTableUESSeeder`), sus rangos diagnósticos
   (`DiagnosticRangeUESSeeder`) y su prueba (`UesBaremoSeederTest`).
-- Selector de baremo en el panel (UES por defecto) implementado: filtros en
-  `DiagnosticRangesTable` y `PercentileTablesTable`, selector en
-  `DiagnosticDistributionWidget` / `ResultsChartWidget` y filtro en el PDF de resultados.
+- Selector de baremo en tablas y widgets implementado con UES como opción por defecto.
+- **Pendiente:** los resultados todavía no guardan `norm_group`; los widgets cuentan
+  resultados de ambas normas aunque se filtre la etiqueta del baremo, y el PDF usa el
+  baremo por defecto en vez de la norma con que se calculó cada resultado. Se debe cerrar
+  y probar esta trazabilidad antes de considerar completa la integración UES.
 - Pendiente de este plan: **A1, A2, B1, B2, C1, C2 y C3** del reporte del 30/11/2026.
 
 ## 1. Reglas para no generar conflictos
 
 1. **Una rama por persona**, creadas desde el `main` actual:
-   - Persona A: `feat/catalogos-careers-encargados`
-   - Persona B: `feat/registro-aptos-reportes`
+   - Persona A: `feat/catalogos-carreras-evaluadores`
+   - Persona B: `feat/registro-resultados-reportes`
 2. **Cada archivo tiene un dueño único** (tabla de la sección 5). Nadie edita archivos del
    otro sin avisar por chat.
 3. **Solo la Persona A crea migraciones.** La Persona B no toca `database/migrations/`.
@@ -32,19 +34,25 @@ ramas se pueden desarrollar en paralelo y mergear sin conflictos de Git.
 
 ### A.1 (día 1, primera en entrar) — Migraciones, modelos y seeders
 
-- [ ] Migración `create_careers_table`: `name` (único), `is_active` (default `true`),
-      `timestamps`.
+- [ ] Migración `create_careers_table`: `id` numérico autoincremental como PK (`$table->id()`),
+      `name` (único), `is_active` (default `true`), `timestamps`.
 - [ ] Migración sobre `candidates`:
-      - `career_id` nullable + FK a `careers` (`nullOnDelete`), índice.
-      - `id_aspirante` nullable, único (identificador de menores, confirmado por el equipo).
+      - `career_id` nullable para conservar registros históricos + FK a `careers`
+        con borrado restringido; índice. El registro nuevo sí exige carrera.
+      - `id_aspirante` nullable, único (identificador numérico aceptado para menores).
       - `birth_date` nullable (para calcular la edad/menoría en A2).
       - `dui_nit` pasa a **nullable** (los menores no lo tienen).
+- [ ] Migración sobre `test_results`: agregar `norm_group`; los resultados existentes se
+      deben etiquetar con la norma con que realmente se calcularon (los resultados antiguos
+      de Montevideo pueden quedar con `montevideo`). Persona B guardará `ues_2026` en cada
+      resultado nuevo calculado con el baremo UES. Si hay resultados calculados con UES antes
+      de agregar este campo, identificarlos y etiquetarlos antes de fijar un default global.
 - [ ] `app/Models/Career.php` (`HasFactory`, `is_active` cast, scope `active()`,
       relación `candidates()`).
 - [ ] `app/Models/Candidate.php`: agregar a `$fillable` `career_id`, `id_aspirante`,
       `birth_date`; relación `career()`; accessor `is_minor` (o método de cálculo).
-- [ ] `database/seeders/CareerSeeder.php` con las carreras iniciales + llamada en
-      `DatabaseSeeder`.
+- [ ] `database/seeders/CareerSeeder.php` solo si el equipo entrega un catálogo inicial
+      oficial; no inventar carreras. Las carreras también se podrán crear desde el panel.
 - [ ] Pruebas: migración crea columnas, seeder carga carreras, `career()` y `is_minor`
       funcionan.
 
@@ -58,19 +66,24 @@ ramas se pueden desarrollar en paralelo y mergear sin conflictos de Git.
 - [ ] Pruebas: CRUD, "eliminar" deja el registro inactivo, las inactivas no aparecen en
       el formulario de registro (scope `active()`).
 
-### A.3 (día 2–3) — B2 Gestión de encargados de la prueba
+### A.3 (día 2) — B2 Gestión de encargados con rol `evaluador`
 
-- [ ] Decisión propuesta (confirmar con el equipo): tabla **`encargados`** nueva
-      (`name`, `email`, `phone`/`cargo` opcional, `is_active`, timestamps) con **borrado
-      lógico** igual que carreras. Alternativa: reutilizar usuarios con rol `evaluador`.
-- [ ] `app/Models/Encargado.php`, migración, seeder, `EncargadoResource` (CRUD + borrado
-      lógico).
-- [ ] Pruebas: CRUD y borrado lógico.
+- [x] Decisión confirmada: reutilizar las cuentas existentes `users` con rol `evaluador`;
+      no crear tabla `encargados` ni otro rol.
+- [ ] Ajustar `UserResource`, `UserForm` y `UsersTable` para que el administrador pueda
+      localizar y gestionar claramente las cuentas `evaluador` (crear, editar, cambiar
+      estado). Solo `admin` administra estas cuentas; `evaluador` sigue en consulta según
+      la matriz existente.
+- [ ] Para retirar un encargado, desactivar `is_active` y conservar la cuenta/auditoría;
+      ocultar borrado físico individual y masivo para estas cuentas.
+- [ ] Pruebas: admin puede gestionar evaluadores, reporter/evaluador no pueden administrar
+      usuarios y un evaluador inactivo no puede entrar al panel.
 
 ## 3. Persona B — Registro, aptitud y reportes (A1, A2, C1, C2, C3)
 
-> Depende del PR A.1 (columnas `career_id`, `id_aspirante`, `birth_date`). Mientras A.1
-> no entre, empezar por C1 (no depende de la base nueva).
+> Depende del PR A.1 (columnas `career_id`, `id_aspirante`, `birth_date` y `test_results.norm_group`).
+> Mientras A.1 no entre, empezar por C1 y por los cambios de presentación que no requieran
+> todavía consultar resultados separados por norma.
 
 ### B.1 (día 1, en paralelo) — C1 APTO / NO APTO
 
@@ -108,23 +121,38 @@ ramas se pueden desarrollar en paralelo y mergear sin conflictos de Git.
 
 - [ ] PDF individual: actualizar `resources/views/reports/raven-result.blade.php` con
       carrera y condición APTO/NO APTO.
-- [ ] Listado completo **dividido por carrera**: página de Filament (nueva, en
-      `app/Filament/Pages/`) con selector de carrera que muestre/exporte los resultados de
-      esa carrera.
-- [ ] Exportar PDF y Excel del listado por carrera (usar `pxlrbt/filament-excel` ya
-      instalado; el PDF reutiliza el layout del informe).
-- [ ] Pruebas: el listado filtra por carrera y los exportadores generan archivo.
+- [ ] Listado completo **por carrera y consolidado general**: página de Filament (nueva, en
+      `app/Filament/Pages/`) con selector de carrera y opción “Todas las carreras”.
+- [ ] Exportar PDF y Excel tanto por carrera como del consolidado general (usar
+      `pxlrbt/filament-excel` ya instalado; el PDF reutiliza un layout de reporte).
+- [ ] Pruebas: filtro de carrera, consolidado, permisos por rol y exportaciones PDF/Excel.
+
+### B.6 (antes del cierre) — Trazabilidad y pruebas de normas
+
+- [ ] `app/Services/ResultCalculatorService.php`: para todos los cálculos nuevos, usar
+      `ues_2026` por defecto tanto al buscar percentil como rango diagnóstico y guardar ese
+      `norm_group` en `TestResult`.
+- [ ] PDF individual: resolver la interpretación con el `norm_group` y el percentil del
+      resultado; no con el baremo seleccionado por defecto ni solo con `range_number`.
+- [ ] Widgets `DiagnosticDistributionWidget` y `ResultsChartWidget`: empezar en UES,
+      filtrar filas, conteos y denominador por el mismo `norm_group`; representar los
+      subrangos por intervalo de percentil para no combinar II+/II o IV/IV- bajo una etiqueta.
+      Al elegir Montevideo, mostrar solo sus resultados históricos.
+- [ ] Pruebas con ambos baremos cargados: un cálculo sin norma explícita produce resultado
+      `ues_2026`; la interpretación UES y Montevideo se resuelve correctamente para cada
+      resultado; widgets no mezclan conteos ni porcentajes. Verificar que el PDF también
+      respeta la norma guardada.
 
 ## 4. Dependencias y calendario sugerido
 
 | Momento | Persona A | Persona B |
 |---|---|---|
-| Día 1 mañana | **A.1** migraciones + modelos + seeders (**PR #1, entra primero**) | **B.1** C1 APTO |
-| Día 1 tarde | A.2 B1 carreras (CRUD) | Rebase de A.1 + B.2 A1 carrera en registro |
-| Día 2 | A.3 B2 encargados | B.3 A2 menores |
-| Día 3 | Revisión/soporte + README | B.4 C2 carrera en resultados + B.5 inicio PDF |
-| Día 4 | Soporte + manual | B.5 listado por carrera + Excel |
-| Cierre | QA integrado, `php artisan test`, README/manual | QA integrado, `php artisan test`, manual |
+| Día 1 mañana | **A.1** migraciones + modelos base (**PR #1, entra primero**) | **B.1** C1 APTO, en archivos propios |
+| Día 1 tarde | A.2 B1 carreras (CRUD) | Rebase de A.1 + B.2 selección de carrera |
+| Día 2 | A.3 B2 gestión de cuentas `evaluador` | B.3 A2 menores |
+| Día 3 | Revisión de permisos + README | B.4 C2 carrera en resultados + B.5 PDF |
+| Día 4 | Soporte + manual | B.5 consolidado general/por carrera + Excel/PDF; B.6 normas |
+| Cierre | QA integrado y revisión de permisos | QA integrado y pruebas de norma/resultados/reportes |
 
 Si se atrasa A.1, B.1 sigue en paralelo; el resto de B queda bloqueado hasta el merge de A.1.
 
@@ -132,31 +160,35 @@ Si se atrasa A.1, B.1 sigue en paralelo; el resto de B queda bloqueado hasta el 
 
 | Zona | Dueño |
 |---|---|
-| `database/migrations/` (nuevas) | A |
-| `app/Models/Career.php`, `app/Models/Encargado.php`, `app/Models/Candidate.php` | A |
+| `database/migrations/` (nuevas; incluye `test_results.norm_group`) | A |
+| `app/Models/Career.php`, `app/Models/Candidate.php`, `app/Models/User.php` | A |
 | `database/seeders/**` (incluye `DatabaseSeeder.php`) | A |
-| `app/Filament/Resources/Careers/**`, `app/Filament/Resources/Encargados/**` | A |
+| `app/Filament/Resources/Careers/**`, `app/Filament/Resources/Users/**` | A |
 | `README.md` | A (al cierre) |
 | `app/Http/Controllers/CandidateAuthController.php` | B |
 | `resources/views/auth/**` | B |
-| `app/Models/TestResult.php` | B |
+| `app/Models/TestResult.php`, `app/Services/ResultCalculatorService.php` | B |
 | `app/Filament/Resources/TestResults/**`, `app/Filament/Resources/Candidates/**` | B |
 | `app/Filament/Pages/**` (nuevas) | B |
+| `app/Filament/Widgets/DiagnosticDistributionWidget.php`, `ResultsChartWidget.php` | B |
 | `resources/views/reports/**` | B |
 | `routes/web.php` | B |
 | `manual-usuario.typ` | B (al cierre) |
+| `tests/Feature/CareerResourceTest.php`, `PanelRolePermissionsTest.php` | A |
+| Nuevos tests `CandidateRegistrationTest.php`, `CandidateAptitudeTest.php`, `ResultNormGroupTest.php`, `CareerResultReportsTest.php` | B |
 
 No se tocan sin coordinar: `app/Providers/Filament/AdminPanelProvider.php` (los recursos se
 descubren solos), `composer.json`, `phpunit.xml`, `tests/bootstrap.php`.
 
 ## 6. Puntos a confirmar con el equipo
 
-- [ ] B2: ¿los encargados son una tabla nueva o usuarios con rol `evaluador`? Propuesta:
-      tabla nueva con borrado lógico (consistente con B1).
-- [ ] C3: confirmado PDF **y** Excel; además del listado por carrera, ¿se necesita un
-      consolidado general?
-- [ ] A2: `id_aspirante` queda confirmado como identificador de menores (ya definido).
-- [ ] ¿La carrera del aspirante es obligatoria para todos o solo para nuevos registros?
+- [x] B2: usar cuentas `users` con rol `evaluador`; no crear tabla `encargados`.
+- [x] C3: PDF y Excel, por carrera y consolidado general.
+- [x] A2: `id_aspirante` es el identificador aceptado para menores.
+- [x] La carrera es obligatoria para nuevos registros; `career_id` puede quedar nullable
+      en filas históricas existentes.
+- [x] Los cálculos nuevos deben usar el baremo UES por defecto; persistir `norm_group` para
+      distinguirlos de resultados históricos y verificarlo con pruebas.
 
 ## 7. Notas operativas
 
