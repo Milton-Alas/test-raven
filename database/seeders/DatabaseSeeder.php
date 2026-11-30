@@ -39,6 +39,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RavenTestSeeder::class,
             PercentileTableSeeder::class,
+            PercentileTableUESSeeder::class,
             DiagnosticRangeSeeder::class,
             DiscrepancyPatternSeeder::class,
         ]);
