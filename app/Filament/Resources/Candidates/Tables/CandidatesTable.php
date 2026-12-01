@@ -36,7 +36,13 @@ class CandidatesTable
                 TextColumn::make('dui_nit')
                     ->label('DUI/NIT')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->placeholder('-'),
+
+                TextColumn::make('id_aspirante')
+                    ->label('ID de Aspirante')
+                    ->searchable()
+                    ->placeholder('-'),
 
                 TextColumn::make('email')
                     ->label('Correo Electrónico')

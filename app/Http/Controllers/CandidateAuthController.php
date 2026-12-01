@@ -111,6 +111,13 @@ class CandidateAuthController extends Controller
             return back()->withErrors(['throttle' => 'Registro bloqueado: comportamiento sospechoso detectado.'])->withInput();
         }
 
+        // El ID de aspirante identifica a los menores de edad. Se normaliza sin
+        // espacios sobrantes para que la unicidad no dependa de ellos.
+        $idAspirante = $request->input('id_aspirante');
+        $request->merge([
+            'id_aspirante' => is_string($idAspirante) ? (trim($idAspirante) ?: null) : $idAspirante,
+        ]);
+
         // A2: la edad y la condición de menor se calculan a partir de la fecha
         // de nacimiento. Los documentos exigidos dependen de esa condición.
         $request->validate([

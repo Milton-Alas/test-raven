@@ -40,6 +40,12 @@ class CandidateForm
                         ->disabled()
                         ->columnSpan(1),
 
+                    TextInput::make('id_aspirante')
+                        ->label('ID de Aspirante')
+                        ->placeholder('Identificador para menores de edad')
+                        ->disabled()
+                        ->columnSpan(1),
+
                     TextInput::make('age')
                         ->label('Edad')
                         ->numeric()

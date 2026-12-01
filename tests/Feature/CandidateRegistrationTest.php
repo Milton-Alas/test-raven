@@ -2,9 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Candidates\Pages\ListCandidates;
+use App\Filament\Resources\Candidates\Pages\ViewCandidate;
 use App\Models\Candidate;
 use App\Models\Career;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -220,5 +224,50 @@ class CandidateRegistrationTest extends TestCase
             ])->assertRedirect('/instrucciones');
 
         $this->assertAuthenticatedAs($menor, 'candidate');
+    }
+
+    public function test_el_id_aspirante_se_guarda_normalizado_sin_espacios(): void
+    {
+        $this->registrar($this->datos([
+            'email' => 'espacios@example.test',
+            'dui_nit' => null,
+            'id_aspirante' => '  ASP-2026-005  ',
+            'birth_date' => now()->subYears(16)->toDateString(),
+        ]))->assertRedirect('/instrucciones');
+
+        $this->assertDatabaseHas('candidates', [
+            'email' => 'espacios@example.test',
+            'id_aspirante' => 'ASP-2026-005',
+        ]);
+    }
+
+    public function test_el_id_aspirante_del_menor_se_ve_en_el_panel_de_candidatos(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Menores',
+            'email' => 'admin.menores@example.test',
+            'password' => 'password',
+            'role' => User::ROLE_ADMIN,
+            'is_active' => true,
+        ]);
+
+        $menor = Candidate::create([
+            'name' => 'Menor Panel',
+            'email' => 'panel-menor@example.test',
+            'dui_nit' => null,
+            'id_aspirante' => 'ASP-PANEL-001',
+            'birth_date' => now()->subYears(16)->toDateString(),
+            'password' => 'clave-123456',
+            'age' => 16,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin);
+
+        Livewire::test(ListCandidates::class)
+            ->assertSee('ASP-PANEL-001');
+
+        Livewire::test(ViewCandidate::class, ['record' => $menor->getRouteKey()])
+            ->assertSee('ASP-PANEL-001');
     }
 }
