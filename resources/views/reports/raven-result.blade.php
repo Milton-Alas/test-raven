@@ -230,6 +230,19 @@
             margin-top: 8px;
         }
         
+        .condition-badge {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 6px 16px;
+            border-radius: 15px;
+            font-weight: bold;
+            font-size: 10pt;
+        }
+
+        .condition-badge.apto { background-color: #D1FAE5; color: #065F46; }
+        .condition-badge.no-apto { background-color: #FEE2E2; color: #991B1B; }
+        .condition-badge.sin-clasificar { background-color: #E5E7EB; color: #374151; }
+        
         /* Caja de interpretación */
         .interpretation { 
             background-color: #F8FBFF; 
@@ -451,6 +464,9 @@
                 </div>
                 <div class="range-badge">Rango {{ $result->diagnostic_range_roman ?: 'N/D' }}</div>
                 <div class="classification">{{ $result->diagnostic_label ?? 'N/D' }}</div>
+                <div class="condition-badge {{ $result->is_apto === true ? 'apto' : ($result->is_apto === false ? 'no-apto' : 'sin-clasificar') }}">
+                    Condición: {{ $result->apto_label }}
+                </div>
             </div>
         </div>
 

@@ -43,10 +43,10 @@ ramas se pueden desarrollar en paralelo y mergear sin conflictos de Git.
       - `birth_date` nullable (para calcular la edad/menoría en A2).
       - `dui_nit` pasa a **nullable** (los menores no lo tienen).
 - [x] Migración sobre `test_results`: agregar `norm_group`; los resultados existentes se
-      deben etiquetar con la norma con que realmente se calcularon (los resultados antiguos
-      de Montevideo pueden quedar con `montevideo`). Persona B guardará `ues_2026` en cada
-      resultado nuevo calculado con el baremo UES. Si hay resultados calculados con UES antes
-      de agregar este campo, identificarlos y etiquetarlos antes de fijar un default global.
+      deben etiquetar con la norma con que realmente se calcularon. Confirmación del equipo:
+      todos los resultados actuales fueron calculados con UES. La migración correctiva debe
+      asignarles `ues_2026` y dejar esa norma como default; Persona B también guardará el valor
+      explícitamente en cada resultado nuevo.
 - [x] `app/Models/Career.php` (`HasFactory`, `is_active` cast, scope `active()`,
       relación `candidates()`).
 - [x] `app/Models/Candidate.php`: agregar a `$fillable` `career_id`, `id_aspirante`,
@@ -133,18 +133,40 @@ ramas se pueden desarrollar en paralelo y mergear sin conflictos de Git.
       carrera, se ve en tabla/detalle de resultados y candidatos, en el informe y en la
       exportación; fallback para resultados sin snapshot.
 
-### B.5 (día 3–4) — C3 Reportes individuales y por carrera
+### B.5 (día 3–4) — C3 Reportes individuales y listados por carrera
 
-- [ ] PDF individual: actualizar `resources/views/reports/raven-result.blade.php` con
-      carrera y condición APTO/NO APTO.
-- [ ] Listado completo **por carrera y consolidado general**: página de Filament (nueva, en
-      `app/Filament/Pages/`) con selector de carrera y opción “Todas las carreras”.
-- [ ] Exportar PDF y Excel tanto por carrera como del consolidado general (usar
-      `pxlrbt/filament-excel` ya instalado; el PDF reutiliza un layout de reporte).
-- [ ] Pruebas: filtro de carrera, consolidado, permisos por rol y exportaciones PDF/Excel.
+**Implementación:** extender el `TestResultResource` y su tabla `TestResultsTable`. No crear
+una página nueva bajo `app/Filament/Pages/`: el recurso ya lista resultados y concentra sus
+filtros, exportación Excel/CSV, permisos por rol y auditoría en `activity_logs`. Reutilizarlo
+evita duplicar esas reglas en otra pantalla.
+
+- [x] El PDF individual existente muestra la carrera aplicada, leída del snapshot
+      `test_results.career_id` (B4).
+- [x] Completar el PDF individual `resources/views/reports/raven-result.blade.php` con la
+      condición APTO/NO APTO (badge "Condición" en el cuadro de diagnóstico).
+- [x] Añadir a `TestResultsTable` un filtro de carrera basado en el snapshot del resultado.
+      Sin filtro se muestra/exporta el consolidado general; al seleccionar carrera se
+      muestran/exportan solo sus resultados.
+- [x] La exportación Excel/CSV existente (`pxlrbt/filament-excel`, `fromTable`) respeta el
+      filtro activo y contiene la carrera. El consolidado general es la tabla sin filtro.
+- [x] Acción `pdf_listado` en `TestResultsTable`: con filtro genera el listado de esa
+      carrera; sin filtro, el consolidado general agrupado por carrera. Vista
+      `resources/views/reports/raven-results-listing.blade.php`; los datos salen de la
+      consulta filtrada del `TestResultResource`.
+- [x] Autorización conservada: `admin` y `reporter` ven el listado PDF; `evaluador` conserva
+      solo consulta y PDF individual. La exportación PDF se registra con `ActivityLogService`
+      (`report_scope`, `career_id`, `results_count`, `result_ids`).
+- [x] Pruebas en `tests/Feature/CareerResultReportsTest.php`: filtro por carrera y sin
+      filtro, snapshot histórico, PDF individual (carrera, condición e identificación de
+      menor), vista del listado, PDF consolidado/por carrera, Excel con filtro, permisos por
+      rol y registro en `activity_logs`.
 
 ### B.6 (antes del cierre) — Trazabilidad y pruebas de normas
 
+- [ ] Persona A agrega una migración correctiva para actualizar a `ues_2026` los resultados
+      existentes y establecer `ues_2026` como default de `test_results.norm_group`. La
+      migración inicial ya se aplicó en desarrollo con default `montevideo`, por lo que no se
+      debe limitar el ajuste a editar aquella migración.
 - [ ] `app/Services/ResultCalculatorService.php`: para todos los cálculos nuevos, usar
       `ues_2026` por defecto tanto al buscar percentil como rango diagnóstico y guardar ese
       `norm_group` en `TestResult`.
@@ -153,11 +175,12 @@ ramas se pueden desarrollar en paralelo y mergear sin conflictos de Git.
 - [ ] Widgets `DiagnosticDistributionWidget` y `ResultsChartWidget`: empezar en UES,
       filtrar filas, conteos y denominador por el mismo `norm_group`; representar los
       subrangos por intervalo de percentil para no combinar II+/II o IV/IV- bajo una etiqueta.
-      Al elegir Montevideo, mostrar solo sus resultados históricos.
-- [ ] Pruebas con ambos baremos cargados: un cálculo sin norma explícita produce resultado
-      `ues_2026`; la interpretación UES y Montevideo se resuelve correctamente para cada
-      resultado; widgets no mezclan conteos ni porcentajes. Verificar que el PDF también
-      respeta la norma guardada.
+      Si se selecciona Montevideo, no mezclar sus rangos con resultados UES; actualmente el
+      equipo confirma que no hay resultados históricos Montevideo.
+- [ ] Pruebas: los resultados existentes quedan etiquetados `ues_2026`; un cálculo nuevo sin
+      norma explícita produce resultado `ues_2026`; el PDF y los widgets usan la norma guardada
+      sin mezclar conteos, intervalos ni porcentajes. Probar consultas Montevideo con registros
+      de prueba aislados, sin suponer que existen resultados Montevideo en la base actual.
 
 ## 4. Dependencias y calendario sugerido
 
@@ -166,8 +189,8 @@ ramas se pueden desarrollar en paralelo y mergear sin conflictos de Git.
 | Día 1 mañana | **A.1** migraciones + modelos base (**PR #1, entra primero**) | **B.1** C1 APTO, en archivos propios |
 | Día 1 tarde | A.2 B1 carreras (CRUD) | Rebase de A.1 + B.2 selección de carrera |
 | Día 2 | A.3 B2 gestión de cuentas `evaluador` | B.3 A2 menores |
-| Día 3 | Revisión de permisos + README | B.4 C2 carrera en resultados + B.5 PDF |
-| Día 4 | Soporte + manual | B.5 consolidado general/por carrera + Excel/PDF; B.6 normas |
+| Día 3 | Revisión de permisos + README | B.4 C2 carrera en resultados + B.5 condición en PDF individual y filtro |
+| Día 4 | Soporte + manual | B.5 listados agrupados/exportaciones; B.6 normas |
 | Cierre | QA integrado y revisión de permisos | QA integrado y pruebas de norma/resultados/reportes |
 
 Si se atrasa A.1, B.1 sigue en paralelo; el resto de B queda bloqueado hasta el merge de A.1.
@@ -184,8 +207,7 @@ Si se atrasa A.1, B.1 sigue en paralelo; el resto de B queda bloqueado hasta el 
 | `app/Http/Controllers/CandidateAuthController.php` | B |
 | `resources/views/auth/**` | B |
 | `app/Models/TestResult.php`, `app/Services/ResultCalculatorService.php` | B |
-| `app/Filament/Resources/TestResults/**`, `app/Filament/Resources/Candidates/**` | B |
-| `app/Filament/Pages/**` (nuevas) | B |
+| `app/Filament/Resources/TestResults/**` (incluye reportes) y `app/Filament/Resources/Candidates/**` | B |
 | `app/Filament/Widgets/DiagnosticDistributionWidget.php`, `ResultsChartWidget.php` | B |
 | `resources/views/reports/**` | B |
 | `routes/web.php` | B |
@@ -203,8 +225,8 @@ descubren solos), `composer.json`, `phpunit.xml`, `tests/bootstrap.php`.
 - [x] A2: `id_aspirante` es el identificador aceptado para menores.
 - [x] La carrera es obligatoria para nuevos registros; `career_id` puede quedar nullable
       en filas históricas existentes.
-- [x] Los cálculos nuevos deben usar el baremo UES por defecto; persistir `norm_group` para
-      distinguirlos de resultados históricos y verificarlo con pruebas.
+- [x] Todos los resultados actuales son UES; la migración correctiva debe asignarles
+      `ues_2026`, y los cálculos nuevos también deben guardar esa norma por defecto.
 
 ## 7. Notas operativas
 

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\TestResults\Tables;
 
 use App\Filament\Resources\TestResults\TestResultResource;
+use App\Models\Career;
 use App\Models\TestResult;
 use App\Services\ActivityLogService;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -25,6 +26,7 @@ use Illuminate\Support\Facades\Log;
 use Maatwebsite\Excel\Excel;
 use pxlrbt\FilamentExcel\Actions\Tables\ExportAction;
 use pxlrbt\FilamentExcel\Exports\ExcelExport;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TestResultsTable
 {
@@ -104,6 +106,16 @@ class TestResultsTable
             ->defaultSort('created_at', 'desc')
             ->filters([
                 TrashedFilter::make(),
+
+                // C2/C3: filtro por la carrera guardada en el resultado (snapshot).
+                // Sin filtro se ve/exporta el consolidado general; con carrera,
+                // solo sus resultados.
+                SelectFilter::make('career_id')
+                    ->label('Carrera')
+                    ->placeholder('Todas las carreras')
+                    ->options(fn (): array => Career::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->native(false),
+
                 SelectFilter::make('diagnostic_range')
                     ->label('Rango Diagnóstico')
                     ->options([
@@ -159,6 +171,18 @@ class TestResultsTable
                             'csv'
                         );
                     }),
+
+                // C3: listado PDF de los resultados visibles en la tabla. Respeta
+                // el filtro de carrera (y el resto de filtros); sin filtro es el
+                // consolidado general agrupado por carrera. Mismo alcance que las
+                // exportaciones: admin y reporter; el evaluador conserva solo la
+                // consulta y el informe individual.
+                Action::make('pdf_listado')
+                    ->label('Descargar listado (PDF)')
+                    ->icon('heroicon-o-document-arrow-down')
+                    ->color('danger')
+                    ->visible(fn (): bool => TestResultResource::canExport())
+                    ->action(fn (Action $action) => self::generarPdfListado($action)),
             ])
 
             ->recordActions([
@@ -298,6 +322,104 @@ class TestResultsTable
                         ->visible(fn (): bool => TestResultResource::canRestoreAny()),
                 ]),
             ]);
+    }
+
+    /**
+     * Genera el listado PDF de los resultados filtrados en la tabla.
+     *
+     * Sin filtro de carrera es el consolidado general (agrupado por carrera);
+     * con filtro, solo los resultados de esa carrera. Reutiliza la consulta de la
+     * tabla, así que respeta el resto de filtros activos (rango, validez, etc.).
+     */
+    private static function generarPdfListado(Action $action): ?StreamedResponse
+    {
+        $livewire = $action->getLivewire();
+
+        if (! class_exists(Pdf::class)) {
+            Notification::make()
+                ->danger()
+                ->title('Paquete PDF no instalado')
+                ->body('Instala barryvdh/laravel-dompdf para habilitar esta acción.')
+                ->send();
+
+            return null;
+        }
+
+        if (! extension_loaded('gd')) {
+            Log::error('No se puede generar el listado PDF: falta la extensión GD de PHP.');
+
+            Notification::make()
+                ->danger()
+                ->title('Falta la extensión GD de PHP')
+                ->body(
+                    'El listado incluye el logo en PNG y DomPDF necesita la extensión GD. '
+                    .'Instálala con: sudo apt-get install -y php8.4-gd'
+                )
+                ->persistent()
+                ->send();
+
+            return null;
+        }
+
+        $filtroCarrera = $livewire->getTableFilterState('career_id')['value'] ?? null;
+
+        $resultados = $livewire
+            ->getFilteredTableQuery()
+            ->with(['candidate', 'career', 'testSession'])
+            ->get();
+
+        $career = $filtroCarrera ? Career::find($filtroCarrera) : null;
+        $scope = $career ? 'por_carrera' : 'consolidado';
+
+        $filename = 'listado-resultados-'
+            .($career ? str()->slug($career->name).'-' : 'consolidado-')
+            .now()->format('Ymd-His').'.pdf';
+
+        try {
+            $contenido = Pdf::loadView('reports.raven-results-listing', [
+                'resultados' => $resultados,
+                'career' => $career,
+                'scope' => $scope,
+            ])->output();
+        } catch (\Throwable $e) {
+            Log::error('Falló la generación del listado PDF de resultados.', [
+                'scope' => $scope,
+                'career_id' => $career?->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            Notification::make()
+                ->danger()
+                ->title('No se pudo generar el listado')
+                ->body('Ocurrió un error al construir el PDF. Revisa los registros del servidor.')
+                ->persistent()
+                ->send();
+
+            return null;
+        }
+
+        $admin = Auth::user();
+
+        if ($admin) {
+            app(ActivityLogService::class)->logExport(
+                causer: $admin,
+                subject: null,
+                format: 'pdf',
+                filename: $filename,
+                description: $career
+                    ? "Listado PDF de resultados de «{$career->name}» descargado por {$admin->name}."
+                    : "Listado PDF consolidado de resultados descargado por {$admin->name}.",
+                properties: [
+                    'report_scope' => $scope,
+                    'career_id' => $career?->id,
+                    'career_name' => $career?->name,
+                    'results_count' => $resultados->count(),
+                    'result_ids' => $resultados->pluck('id')->all(),
+                ],
+            );
+        }
+
+        return response()->streamDownload(fn () => print ($contenido), $filename);
     }
 
     private static function registrarExportacionMasiva(
