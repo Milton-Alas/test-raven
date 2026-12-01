@@ -179,7 +179,7 @@ class Rnf0901DuiNitEncryptionTest extends TestCase
             'dui_nit' => '051234567',
             'password' => 'otra-clave-123',
             'password_confirmation' => 'otra-clave-123',
-            'age' => 25,
+            'birth_date' => now()->subYears(25)->toDateString(),
             'occupation' => 'Estudiante',
             'education_level' => 'Universitario',
             'career_id' => $career->id,

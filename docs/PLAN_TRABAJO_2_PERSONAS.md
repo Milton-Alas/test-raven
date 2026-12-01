@@ -110,14 +110,17 @@ ramas se pueden desarrollar en paralelo y mergear sin conflictos de Git.
 
 ### B.3 (día 2–3) — A2 Identificación de menores
 
-- [ ] Formulario: reemplazar el campo "Edad" por **fecha de nacimiento**; calcular la
-      edad y el booleano "es menor" en servidor y, si es posible, en vivo con JS.
-- [ ] Si es menor: ocultar y quitar `required` de DUI/NIT, mostrar y exigir
-      `id_aspirante`; si es mayor: exigir DUI/NIT y tratar `id_aspirante` como opcional.
-- [ ] `CandidateAuthController::storeRegister`: validación condicional y guardado;
-      login sigue funcionando (email/DUI/nit y, si aplica, `id_aspirante`).
-- [ ] Pruebas: menor sin DUI/NIT se registra con `id_aspirante`; mayor sin DUI/NIT falla;
-      duplicados de `id_aspirante` se rechazan.
+- [x] Formulario: el campo "Edad" se reemplazó por **fecha de nacimiento**; la edad y la
+      condición de menor se calculan en servidor y en vivo con JS (`actualizarIdentificacion()`).
+- [x] Si es menor: se oculta y deshabilita DUI/NIT y se exige `id_aspirante`; si es mayor:
+      se exige DUI/NIT y `id_aspirante` queda opcional.
+- [x] `CandidateAuthController::storeRegister`: validación condicional y guardado de
+      `birth_date`, `age`, `dui_nit` e `id_aspirante`; el login acepta también `id_aspirante`.
+      Se ajustó el limitador `register` para identificar por DUI/NIT **o** ID de aspirante.
+- [x] Pruebas en `tests/Feature/CandidateRegistrationTest.php`: menor sin DUI/NIT se registra
+      con `id_aspirante`; menor sin ID falla; mayor sin DUI/NIT falla; duplicado de
+      `id_aspirante` se rechaza; fecha fuera de rango se rechaza; login de menor por
+      `id_aspirante`. Se actualizaron los payloads de las pruebas de registro existentes.
 
 ### B.4 (día 3) — C2 Carrera en resultados
 

@@ -88,7 +88,7 @@
                                     @error('email') <div class="invalid-feedback">{{ $message }}</div> @enderror
                                 </div>
 
-                                <div class="col-md-6">
+                                <div class="col-md-6" id="dui_nit_field">
                                     <label for="dui_nit" class="form-label">DUI o NIT</label>
                                     <div class="input-group has-validation">
                                         <input id="dui_nit" type="text" name="dui_nit" value="{{ old('dui_nit') }}" required 
@@ -102,15 +102,29 @@
                                 </div>
 
                                 <div class="col-md-6">
-                                    <label for="age" class="form-label">Edad</label>
+                                    <label for="birth_date" class="form-label">Fecha de Nacimiento</label>
                                     <div class="input-group has-validation">
-                                        <input id="age" type="number" name="age" required 
-                                            class="form-control form-control-lg @error('age') is-invalid @enderror" 
-                                            min="10" max="99" maxlength="2"
-                                            oninput="if(this.value.length > 2) this.value = this.value.slice(0, 2);">
-                                        
+                                        <input id="birth_date" type="date" name="birth_date"
+                                            value="{{ old('birth_date') }}" required
+                                            max="{{ now()->subYears(10)->toDateString() }}"
+                                            min="{{ now()->subYears(100)->toDateString() }}"
+                                            class="form-control form-control-lg @error('birth_date') is-invalid @enderror">
                                         <div class="invalid-feedback">
-                                            @error('age') {{ $message }} @else Ingresa una edad válida de dos dígitos (10 a 99). @enderror
+                                            @error('birth_date') {{ $message }} @else Ingresa tu fecha de nacimiento. @enderror
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6" id="id_aspirante_field" style="display: none;">
+                                    <label for="id_aspirante" class="form-label">ID de Aspirante</label>
+                                    <div class="input-group has-validation">
+                                        <input id="id_aspirante" type="text" name="id_aspirante"
+                                            value="{{ old('id_aspirante') }}"
+                                            class="form-control form-control-lg @error('id_aspirante') is-invalid @enderror"
+                                            placeholder="Identificador del aspirante para menores de edad"
+                                            autocomplete="off" disabled>
+                                        <div class="invalid-feedback">
+                                            @error('id_aspirante') {{ $message }} @else Ingresa tu ID de aspirante. @enderror
                                         </div>
                                     </div>
                                 </div>
@@ -275,30 +289,64 @@
             confirmPassword.addEventListener('input', validatePasswordMatch);
         }
 
-        const edadInput = document.getElementById('age');
+        /*
+         * A2: la fecha de nacimiento decide qué identificación se pide. Si el
+         * aspirante es menor de edad se oculta DUI/NIT y se exige el ID de
+         * aspirante; si es mayor, se exige DUI/NIT y el ID queda opcional.
+         */
+        const birthDateInput = document.getElementById('birth_date');
+        const duiNitField = document.getElementById('dui_nit_field');
+        const idAspiranteField = document.getElementById('id_aspirante_field');
+        const idAspiranteInput = document.getElementById('id_aspirante');
 
-            if (edadInput) {
-                edadInput.addEventListener('keydown', function (e) {
-                    if (['e', 'E', '+', '-', '.'].includes(e.key)) {
-                        e.preventDefault();
-                    }
-                });
+        function calcularEdad(fechaNacimiento) {
+            const hoy = new Date();
+            hoy.setHours(0, 0, 0, 0);
 
-                edadInput.addEventListener('input', function () {
-                    if (this.value.length > 2) {
-                        this.value = this.value.slice(0, 2);
-                    }
-
-                    const val = parseInt(this.value, 10);
-                    if (this.value.length === 2 && val >= 10 && val <= 99) {
-                        this.setCustomValidity('');
-                    } else if (this.value === '') {
-                        this.setCustomValidity('');
-                    } else {
-                        this.setCustomValidity('La edad debe tener 2 dígitos (10 a 99).');
-                    }
-                });
+            const nacimiento = new Date(fechaNacimiento + 'T00:00:00');
+            if (Number.isNaN(nacimiento.getTime())) {
+                return null;
             }
+
+            let edad = hoy.getFullYear() - nacimiento.getFullYear();
+            const meses = hoy.getMonth() - nacimiento.getMonth();
+
+            if (meses < 0 || (meses === 0 && hoy.getDate() < nacimiento.getDate())) {
+                edad--;
+            }
+
+            return edad >= 0 ? edad : null;
+        }
+
+        function actualizarIdentificacion() {
+            if (!birthDateInput || !duiNitField || !idAspiranteField) {
+                return;
+            }
+
+            const edad = birthDateInput.value ? calcularEdad(birthDateInput.value) : null;
+            const esMenor = edad !== null && edad < 18;
+            const duiNit = document.getElementById('dui_nit');
+
+            duiNitField.style.display = esMenor ? 'none' : '';
+
+            if (duiNit) {
+                duiNit.disabled = esMenor;
+                duiNit.required = !esMenor;
+            }
+
+            idAspiranteField.style.display = esMenor ? '' : 'none';
+
+            if (idAspiranteInput) {
+                idAspiranteInput.disabled = !esMenor;
+                idAspiranteInput.required = esMenor;
+            }
+        }
+
+        if (birthDateInput) {
+            birthDateInput.addEventListener('change', actualizarIdentificacion);
+            birthDateInput.addEventListener('input', actualizarIdentificacion);
+            actualizarIdentificacion();
+        }
         
         // Validación y formateo automático de DUI / NIT
         const duiNitInput = document.getElementById('dui_nit');

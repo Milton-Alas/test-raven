@@ -47,14 +47,24 @@ class AppServiceProvider extends ServiceProvider
          * es verificable desde el servidor.
          */
         RateLimiter::for('register', function (Request $request) {
-            return [
+            $limites = [
                 Limit::perHour(5)->by($request->ip()),
-
-                // RNF-09.01: la clave del limitador se calcula con el mismo índice
-                // seguro que usa la base. Antes se usaba el DUI/NIT en claro, lo que
-                // dejaba el identificador visible en el almacén de caché.
-                Limit::perHour(3)->by('dui_nit:'.(string) DuiNitCipher::hash($request->input('dui_nit'))),
             ];
+
+            // La identidad del aspirante cambia con A2: DUI/NIT para mayores de
+            // edad e ID de aspirante para menores. Se limita por esa identidad,
+            // y solo cuando el formulario trae alguno de esos datos.
+            $identificador = $request->input('dui_nit') ?: $request->input('id_aspirante');
+
+            if ($identificador) {
+                // RNF-09.01: la clave se calcula con el mismo índice seguro que
+                // usa la base, sin dejar el identificador en claro en la caché.
+                $limites[] = Limit::perHour(3)->by(
+                    'documento:'.(string) DuiNitCipher::hash($identificador)
+                );
+            }
+
+            return $limites;
         });
 
         /*

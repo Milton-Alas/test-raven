@@ -45,7 +45,7 @@ class CandidateRegistrationTest extends TestCase
             'dui_nit' => '12345678-9',
             'password' => 'clave-segura-123',
             'password_confirmation' => 'clave-segura-123',
-            'age' => 20,
+            'birth_date' => now()->subYears(20)->toDateString(),
             'occupation' => 'Estudiante',
             'education_level' => 'Bachillerato',
             'career_id' => $this->career->id,
@@ -124,5 +124,101 @@ class CandidateRegistrationTest extends TestCase
         $this->registrar($this->datos(['career_id' => 999999]))
             ->assertRedirect('/register')
             ->assertSessionHasErrors('career_id');
+    }
+
+    // ------------------------------------------------- A2 menores de edad
+
+    public function test_un_menor_se_registra_sin_dui_nit_usando_id_aspirante(): void
+    {
+        $this->registrar($this->datos([
+            'email' => 'menor@example.test',
+            'dui_nit' => null,
+            'id_aspirante' => 'ASP-2026-001',
+            'birth_date' => now()->subYears(16)->toDateString(),
+        ]))->assertRedirect('/instrucciones');
+
+        $candidate = Candidate::where('email', 'menor@example.test')->firstOrFail();
+
+        $this->assertSame('ASP-2026-001', $candidate->id_aspirante);
+        $this->assertNull($candidate->dui_nit);
+        $this->assertSame(16, $candidate->age);
+        $this->assertTrue($candidate->isMinor());
+    }
+
+    public function test_un_menor_sin_id_aspirante_es_rechazado(): void
+    {
+        $this->registrar($this->datos([
+            'email' => 'menor@example.test',
+            'dui_nit' => null,
+            'birth_date' => now()->subYears(16)->toDateString(),
+        ]))->assertSessionHasErrors('id_aspirante');
+
+        $this->assertDatabaseMissing('candidates', ['email' => 'menor@example.test']);
+    }
+
+    public function test_un_mayor_sin_dui_nit_es_rechazado(): void
+    {
+        $this->registrar($this->datos([
+            'dui_nit' => null,
+            'id_aspirante' => 'ASP-2026-002',
+        ]))->assertSessionHasErrors('dui_nit');
+
+        $this->assertDatabaseMissing('candidates', ['email' => 'a1@example.test']);
+    }
+
+    public function test_el_id_aspirante_duplicado_se_rechaza(): void
+    {
+        Candidate::create([
+            'name' => 'Menor Existente',
+            'email' => 'existente@example.test',
+            'dui_nit' => null,
+            'id_aspirante' => 'ASP-2026-003',
+            'birth_date' => now()->subYears(15)->toDateString(),
+            'password' => 'clave-123456',
+            'age' => 15,
+            'is_active' => true,
+        ]);
+
+        $this->registrar($this->datos([
+            'email' => 'otro-menor@example.test',
+            'dui_nit' => null,
+            'id_aspirante' => 'ASP-2026-003',
+            'birth_date' => now()->subYears(16)->toDateString(),
+        ]))->assertSessionHasErrors('id_aspirante');
+
+        $this->assertSame(1, Candidate::count());
+    }
+
+    public function test_la_fecha_de_nacimiento_fuera_de_rango_es_rechazada(): void
+    {
+        $this->registrar($this->datos([
+            'birth_date' => now()->addYear()->toDateString(),
+        ]))->assertSessionHasErrors('birth_date');
+    }
+
+    public function test_un_menor_puede_iniciar_sesion_con_su_id_aspirante(): void
+    {
+        $menor = Candidate::create([
+            'name' => 'Menor Login',
+            'email' => 'login-menor@example.test',
+            'dui_nit' => null,
+            'id_aspirante' => 'ASP-2026-004',
+            'birth_date' => now()->subYears(16)->toDateString(),
+            'password' => 'clave-123456',
+            'age' => 16,
+            'is_active' => true,
+        ]);
+
+        auth('candidate')->logout();
+
+        $this->withSession(['_token' => self::TOKEN])
+            ->from('/login')
+            ->post('/login', [
+                'login' => 'ASP-2026-004',
+                'password' => 'clave-123456',
+                '_token' => self::TOKEN,
+            ])->assertRedirect('/instrucciones');
+
+        $this->assertAuthenticatedAs($menor, 'candidate');
     }
 }

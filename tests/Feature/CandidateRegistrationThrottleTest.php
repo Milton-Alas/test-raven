@@ -53,7 +53,7 @@ class CandidateRegistrationThrottleTest extends TestCase
             'dui_nit' => $duiNit ?? sprintf('%08d-9', $indice),
             'password' => 'clave-segura-123',
             'password_confirmation' => 'clave-segura-123',
-            'age' => 25,
+            'birth_date' => now()->subYears(25)->toDateString(),
             'occupation' => 'Estudiante',
             'education_level' => 'Universitario',
             'career_id' => $this->career->id,

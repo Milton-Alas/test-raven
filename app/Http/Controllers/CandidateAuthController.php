@@ -8,6 +8,7 @@ use App\Support\DuiNitCipher;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -39,9 +40,10 @@ class CandidateAuthController extends Controller
 
         // RNF-09.01: el DUI/NIT se guarda cifrado, así que no se puede comparar
         // contra la columna. Se resuelve el candidato por su índice seguro
-        // (HMAC) y la contraseña se verifica contra el hash almacenado.
+        // (HMAC). Para menores de edad, el identificador es el ID de aspirante.
         if (! $isEmail) {
-            $candidate = Candidate::findByDuiNit($request->login);
+            $candidate = Candidate::findByDuiNit($request->login)
+                ?? Candidate::where('id_aspirante', $request->login)->first();
 
             if (! $candidate
                 || ! $candidate->is_active
@@ -109,6 +111,8 @@ class CandidateAuthController extends Controller
             return back()->withErrors(['throttle' => 'Registro bloqueado: comportamiento sospechoso detectado.'])->withInput();
         }
 
+        // A2: la edad y la condición de menor se calculan a partir de la fecha
+        // de nacimiento. Los documentos exigidos dependen de esa condición.
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:candidates'],
@@ -120,33 +124,64 @@ class CandidateAuthController extends Controller
                 'integer',
                 Rule::exists('careers', 'id')->where('is_active', true),
             ],
-            // Validación por formato sobre un único campo (ver
-            // DuiNitCipher::documentType): 9 dígitos si es DUI, 14 si es NIT. No se
-            // exige elegir el tipo: se deduce de la longitud del valor normalizado,
-            // porque tras la homologación (D.L. 203/2021) cada persona tiene un solo
-            // número de identificación vigente.
-            'dui_nit' => [
-                'required', 'string', 'max:255',
+            'birth_date' => [
+                'required',
+                'bail',
+                'date',
                 function (string $attribute, mixed $value, \Closure $fail): void {
-                    if (DuiNitCipher::documentType($value) === null) {
-                        $fail(
-                            'El DUI o NIT no tiene un formato válido: 9 dígitos si es DUI '
-                            .'(por ejemplo 05123456-7) o 14 si es NIT (por ejemplo 0614-120387-101-2).'
-                        );
+                    $nacimiento = Carbon::parse($value);
+
+                    if ($nacimiento->isFuture()
+                        || $nacimiento->age < 10
+                        || $nacimiento->age > 99) {
+                        $fail('La fecha de nacimiento debe corresponder a una edad entre 10 y 99 años.');
                     }
                 },
             ],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
-            'age' => ['required', 'integer', 'min:1'],
             'occupation' => ['required', 'string', 'max:255'],
             'education_level' => ['required', 'string', 'max:255'],
         ]);
+
+        $edad = Carbon::parse($request->input('birth_date'))->age;
+        $esMenorDeEdad = $edad < 18;
+
+        // Validación por formato sobre un único campo (ver
+        // DuiNitCipher::documentType): 9 dígitos si es DUI, 14 si es NIT. No se
+        // exige elegir el tipo: se deduce de la longitud del valor normalizado,
+        // porque tras la homologación (D.L. 203/2021) cada persona tiene un solo
+        // número de identificación vigente.
+        $formatoDuiNit = function (string $attribute, mixed $value, \Closure $fail): void {
+            if ($value === null || $value === '') {
+                return;
+            }
+
+            if (DuiNitCipher::documentType($value) === null) {
+                $fail(
+                    'El DUI o NIT no tiene un formato válido: 9 dígitos si es DUI '
+                    .'(por ejemplo 05123456-7) o 14 si es NIT (por ejemplo 0614-120387-101-2).'
+                );
+            }
+        };
+
+        $request->validate($esMenorDeEdad
+            ? [
+                // A2: un menor se identifica con el ID de aspirante; el DUI/NIT
+                // queda como dato opcional.
+                'dui_nit' => ['nullable', 'string', 'max:255', $formatoDuiNit],
+                'id_aspirante' => ['required', 'string', 'max:100', 'unique:candidates,id_aspirante'],
+            ]
+            : [
+                // Un mayor de edad debe identificarse con DUI/NIT.
+                'dui_nit' => ['required', 'string', 'max:255', $formatoDuiNit],
+                'id_aspirante' => ['nullable', 'string', 'max:100', 'unique:candidates,id_aspirante'],
+            ]);
 
         // RNF-09.01: el DUI/NIT se guarda cifrado, así que la unicidad no puede
         // validarse contra la columna (dos cifrados del mismo valor difieren).
         // Se comprueba contra el índice seguro, que es determinista y permite
         // detectar el duplicado sin descifrar nada.
-        if (Candidate::findByDuiNit($request->input('dui_nit'))) {
+        if ($request->filled('dui_nit') && Candidate::findByDuiNit($request->input('dui_nit'))) {
             throw ValidationException::withMessages([
                 'dui_nit' => ['El campo dui nit ya ha sido registrado.'],
             ]);
@@ -155,10 +190,12 @@ class CandidateAuthController extends Controller
         $candidate = Candidate::create([
             'name' => $request->name,
             'email' => $request->email,
-            'dui_nit' => $request->dui_nit,
+            'dui_nit' => $request->input('dui_nit') ?: null,
+            'id_aspirante' => $request->input('id_aspirante') ?: null,
+            'birth_date' => $request->input('birth_date'),
             'password' => Hash::make($request->password),
             'career_id' => $request->integer('career_id'),
-            'age' => $request->age,
+            'age' => $edad,
             'occupation' => $request->occupation,
             'education_level' => $request->education_level,
             'is_active' => true, // Activo por defecto al registrarse
