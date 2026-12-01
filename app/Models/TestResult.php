@@ -10,6 +10,12 @@ class TestResult extends Model
 {
     use HasFactory, SoftDeletes;
 
+    /**
+     * Criterio de aptitud definido por el psicólogo encargado (C1):
+     * percentil 50 o superior → APTO; por debajo → NO APTO.
+     */
+    public const APTO_DESDE_PERCENTIL = 50;
+
     protected $fillable = [
         'test_session_id',
         'candidate_id',
@@ -68,6 +74,30 @@ class TestResult extends Model
         $minutes = floor($this->total_time_seconds / 60);
         $seconds = $this->total_time_seconds % 60;
         return sprintf('%d:%02d', $minutes, $seconds);
+    }
+
+    /**
+     * Condición del aspirante según el criterio del psicólogo (C1).
+     *
+     * Devuelve `null` cuando el baremo no arrojó percentil (edad o puntaje sin
+     * registro), porque en ese caso no hay base para clasificar al aspirante.
+     */
+    public function getIsAptoAttribute(): ?bool
+    {
+        if ($this->percentile === null) {
+            return null;
+        }
+
+        return $this->percentile >= self::APTO_DESDE_PERCENTIL;
+    }
+
+    public function getAptoLabelAttribute(): string
+    {
+        return match ($this->is_apto) {
+            true => 'APTO',
+            false => 'NO APTO',
+            null => 'SIN CLASIFICAR',
+        };
     }
 
     // Scopes

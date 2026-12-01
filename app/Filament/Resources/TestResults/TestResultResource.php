@@ -161,8 +161,18 @@ class TestResultResource extends Resource
                         ->size(TextSize::Large)
                         ->color('primary')
                         ->placeholder('-'),
+
+                    TextEntry::make('apto_label')
+                        ->label('Condición')
+                        ->badge()
+                        ->size(TextSize::Large)
+                        ->color(fn ($state): string => match ($state) {
+                            'APTO' => 'success',
+                            'NO APTO' => 'danger',
+                            default => 'gray',
+                        }),
                 ])
-                ->columns(3),
+                ->columns(4),
         ]);
     }
 

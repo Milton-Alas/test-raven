@@ -75,6 +75,16 @@ class TestResultsTable
                     ->limit(25)
                     ->tooltip(fn ($state) => $state),
 
+                TextColumn::make('apto_label')
+                    ->label('Condición')
+                    ->badge()
+                    ->color(fn (TestResult $record): string => match ($record->is_apto) {
+                        true => 'success',
+                        false => 'danger',
+                        default => 'gray',
+                    })
+                    ->alignCenter(),
+
                 TextColumn::make('testSession.started_at')
                     ->label('Fecha')
                     ->dateTime('d/m/Y')

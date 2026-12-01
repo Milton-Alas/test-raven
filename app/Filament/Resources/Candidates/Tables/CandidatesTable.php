@@ -76,6 +76,17 @@ class CandidatesTable
                     ->weight('bold')
                     ->placeholder('-'),
 
+                TextColumn::make('latestTestResult.apto_label')
+                    ->label('Condición')
+                    ->placeholder('-')
+                    ->badge()
+                    ->color(fn ($state): string => match ($state) {
+                        'APTO' => 'success',
+                        'NO APTO' => 'danger',
+                        default => 'gray',
+                    })
+                    ->alignCenter(),
+
                 TextColumn::make('latestTestResult.total_score')
                     ->label('Puntaje Total')
                     ->placeholder('-')

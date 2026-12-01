@@ -110,8 +110,17 @@ class CandidateResource extends Resource
                     TextEntry::make('latestTestResult.total_score')->label('Puntaje Total')->placeholder('-'),
                     TextEntry::make('latestTestResult.percentile')->label('Percentil')->badge()->color('info')->placeholder('-'),
                     TextEntry::make('latestTestResult.diagnostic_label')->label('Diagnóstico')->weight('bold')->placeholder('-'),
+                    TextEntry::make('latestTestResult.apto_label')
+                        ->label('Condición')
+                        ->badge()
+                        ->color(fn ($state): string => match ($state) {
+                            'APTO' => 'success',
+                            'NO APTO' => 'danger',
+                            default => 'gray',
+                        })
+                        ->placeholder('-'),
                 ])
-                ->columns(3)
+                ->columns(4)
                 ->visible(fn (Candidate $record): bool => (bool) $record->test_completed),
         ]);
     }

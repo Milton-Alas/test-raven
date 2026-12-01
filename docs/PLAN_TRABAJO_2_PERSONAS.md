@@ -90,11 +90,13 @@ ramas se pueden desarrollar en paralelo y mergear sin conflictos de Git.
 
 ### B.1 (día 1, en paralelo) — C1 APTO / NO APTO
 
-- [ ] `app/Models/TestResult.php`: accessor `is_apto` (`percentile >= 50`) y
-      `apto_label` ("APTO" / "NO APTO" / "SIN CLASIFICAR" si no hay percentil).
-- [ ] Mostrar la condición en `TestResultsTable`, `TestResultResource` y
-      `CandidatesTable/CandidateResource` (columna/badge).
-- [ ] Pruebas de frontera: 50 → APTO, 49 → NO APTO, `null` → sin clasificar.
+- [x] `app/Models/TestResult.php`: constant `APTO_DESDE_PERCENTIL` (50), accessor
+      `is_apto` (`percentile >= 50`) y `apto_label` ("APTO" / "NO APTO" / "SIN CLASIFICAR"
+      si no hay percentil).
+- [x] Mostrar la condición en `TestResultsTable`, `TestResultResource`,
+      `CandidatesTable` y `CandidateResource` (columna/badge).
+- [x] Pruebas de frontera y de visualización en `tests/Feature/CandidateAptitudeTest.php`:
+      50 → APTO, 49 → NO APTO, `null` → SIN CLASIFICAR.
 
 ### B.2 (día 2) — A1 Selección de carrera en el registro
 
