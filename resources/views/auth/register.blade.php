@@ -126,24 +126,44 @@
 
                         <div class="section-divider">
                             <h2 class="h5 fw-bold mb-4 text-dark">Información Académica</h2>
-                            <div class="col-12">
-                                <label for="education_level" class="form-label">Nivel de Estudios</label>
-                                <div class="input-group has-validation">
-                                    <select id="education_level" name="education_level" required 
-                                            class="form-select form-select-lg @error('education_level') is-invalid @enderror">
-                                        <option value="" disabled {{ old('education_level') ? '' : 'selected' }}>Selecciona una opción...</option>
-                                        <option value="Bachillerato" {{ old('education_level') == 'Bachillerato' ? 'selected' : '' }}>Bachillerato</option>
-                                        <option value="Técnico" {{ old('education_level') == 'Técnico' ? 'selected' : '' }}>Técnico</option>
-                                        <option value="Estudiante Universitario" {{ old('education_level') == 'Estudiante Universitario' ? 'selected' : '' }}>Estudiante Universitario</option>
-                                        <option value="Graduado Universitario" {{ old('education_level') == 'Graduado Universitario' ? 'selected' : '' }}>Graduado Universitario</option>
-                                    </select>
-                                    
-                                    <div class="invalid-feedback">
-                                        @error('education_level') 
-                                            {{ $message }} 
-                                        @else 
-                                            Por favor selecciona tu nivel de estudios. 
-                                        @enderror
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label for="career_id" class="form-label">Carrera a la que aplicas</label>
+                                    <div class="input-group has-validation">
+                                        <select id="career_id" name="career_id" required
+                                                class="form-select form-select-lg @error('career_id') is-invalid @enderror">
+                                            <option value="" disabled {{ old('career_id') ? '' : 'selected' }}>Selecciona una carrera...</option>
+                                            @foreach ($careers as $career)
+                                                <option value="{{ $career->id }}" {{ (string) old('career_id') === (string) $career->id ? 'selected' : '' }}>
+                                                    {{ $career->name }} ({{ $career->code }})
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                        <div class="invalid-feedback">
+                                            @error('career_id') {{ $message }} @else Selecciona la carrera a la que aplicas. @enderror
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-12">
+                                    <label for="education_level" class="form-label">Nivel de Estudios</label>
+                                    <div class="input-group has-validation">
+                                        <select id="education_level" name="education_level" required 
+                                                class="form-select form-select-lg @error('education_level') is-invalid @enderror">
+                                            <option value="" disabled {{ old('education_level') ? '' : 'selected' }}>Selecciona una opción...</option>
+                                            <option value="Bachillerato" {{ old('education_level') == 'Bachillerato' ? 'selected' : '' }}>Bachillerato</option>
+                                            <option value="Técnico" {{ old('education_level') == 'Técnico' ? 'selected' : '' }}>Técnico</option>
+                                            <option value="Estudiante Universitario" {{ old('education_level') == 'Estudiante Universitario' ? 'selected' : '' }}>Estudiante Universitario</option>
+                                            <option value="Graduado Universitario" {{ old('education_level') == 'Graduado Universitario' ? 'selected' : '' }}>Graduado Universitario</option>
+                                        </select>
+                                        
+                                        <div class="invalid-feedback">
+                                            @error('education_level') 
+                                                {{ $message }} 
+                                            @else 
+                                                Por favor selecciona tu nivel de estudios. 
+                                            @enderror
+                                        </div>
                                     </div>
                                 </div>
                             </div>

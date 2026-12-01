@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Candidate;
+use App\Models\Career;
 use App\Support\DuiNitCipher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -24,6 +25,21 @@ class CandidateRegistrationThrottleTest extends TestCase
      */
     private const TOKEN = 'token-de-pruebas';
 
+    private Career $career;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // A1: el registro exige una carrera activa del catálogo.
+        $this->career = Career::create([
+            'code' => 'L10405',
+            'name' => 'Licenciatura en Filosofía',
+            'department' => 'Departamento de Filosofía',
+            'is_active' => true,
+        ]);
+    }
+
     /**
      * Datos válidos de un candidato, con el DUI/NIT y el correo parametrizables.
      *
@@ -40,6 +56,7 @@ class CandidateRegistrationThrottleTest extends TestCase
             'age' => 25,
             'occupation' => 'Estudiante',
             'education_level' => 'Universitario',
+            'career_id' => $this->career->id,
             '_token' => self::TOKEN,
         ];
     }

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Candidate;
+use App\Models\Career;
 use App\Support\DuiNitCipher;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -162,6 +163,14 @@ class Rnf0901DuiNitEncryptionTest extends TestCase
     {
         $this->candidato('05123456-7', 'primero@example.test');
 
+        // A1: el registro exige una carrera activa del catálogo.
+        $career = Career::create([
+            'code' => 'L10405',
+            'name' => 'Licenciatura en Filosofía',
+            'department' => 'Departamento de Filosofía',
+            'is_active' => true,
+        ]);
+
         // Distinto correo, mismo DUI/NIT y con otro formato: la validación de
         // unicidad debe detectarlo igual, porque se apoya en el índice.
         $this->post('/register', [
@@ -173,6 +182,7 @@ class Rnf0901DuiNitEncryptionTest extends TestCase
             'age' => 25,
             'occupation' => 'Estudiante',
             'education_level' => 'Universitario',
+            'career_id' => $career->id,
         ])->assertSessionHasErrors('dui_nit');
 
         $this->assertSame(1, Candidate::count());

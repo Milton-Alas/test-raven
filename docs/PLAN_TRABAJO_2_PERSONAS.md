@@ -100,10 +100,13 @@ ramas se pueden desarrollar en paralelo y mergear sin conflictos de Git.
 
 ### B.2 (día 2) — A1 Selección de carrera en el registro
 
-- [ ] `resources/views/auth/register.blade.php`: `<select name="career_id">` cargado desde
+- [x] `resources/views/auth/register.blade.php`: `<select name="career_id">` cargado desde
       `Career::active()->orderBy('name')`; se pasa desde `CandidateAuthController::createRegister`.
-- [ ] Validación `career_id => required|exists:careers,id` (solo activas) y guardado.
-- [ ] Pruebas: se listan solo activas, se guarda la carrera, una carrera inactiva se rechaza.
+- [x] Validación `career_id => required` + `Rule::exists('careers', 'id')->where('is_active', true)`
+      y guardado en `candidates.career_id`.
+- [x] Pruebas en `tests/Feature/CandidateRegistrationTest.php`: se listan solo activas, se guarda
+      la carrera, y se rechazan carrera ausente, inactiva o inexistente. Se actualizó
+      `CandidateRegistrationThrottleTest` para enviar una carrera válida.
 
 ### B.3 (día 2–3) — A2 Identificación de menores
 

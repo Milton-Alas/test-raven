@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Candidate;
+use App\Models\Career;
 use App\Support\DuiNitCipher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -31,6 +32,21 @@ class RnfDocumentFormatTest extends TestCase
      * controlador, lo que daría una prueba que no verifica nada.
      */
     private const TOKEN = 'token-de-pruebas';
+
+    private Career $career;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // A1: el registro exige una carrera activa del catálogo.
+        $this->career = Career::create([
+            'code' => 'L10405',
+            'name' => 'Licenciatura en Filosofía',
+            'department' => 'Departamento de Filosofía',
+            'is_active' => true,
+        ]);
+    }
 
     /**
      * Envía el formulario de registro como visitante anónimo.
@@ -94,6 +110,7 @@ class RnfDocumentFormatTest extends TestCase
             'age' => 30,
             'occupation' => 'Docente',
             'education_level' => 'Universitario',
+            'career_id' => $this->career->id,
         ])->assertRedirect('/instrucciones');
 
         $this->assertSame(1, Candidate::count());
@@ -110,6 +127,7 @@ class RnfDocumentFormatTest extends TestCase
             'age' => 30,
             'occupation' => 'Docente',
             'education_level' => 'Universitario',
+            'career_id' => $this->career->id,
         ])->assertRedirect('/instrucciones');
 
         $this->assertSame(1, Candidate::count());
@@ -127,6 +145,7 @@ class RnfDocumentFormatTest extends TestCase
             'age' => 30,
             'occupation' => 'Docente',
             'education_level' => 'Universitario',
+            'career_id' => $this->career->id,
         ])->assertSessionHasErrors('dui_nit');
 
         $this->assertSame(0, Candidate::count());

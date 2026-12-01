@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Candidate;
+use App\Models\Career;
 use App\Support\DuiNitCipher;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -91,7 +93,10 @@ class CandidateAuthController extends Controller
      */
     public function createRegister(): View
     {
-        return view('auth.register');
+        return view('auth.register', [
+            // Solo las carreras activas se ofrecen en el formulario (A1).
+            'careers' => Career::active()->orderBy('name')->get(),
+        ]);
     }
 
     /**
@@ -107,6 +112,14 @@ class CandidateAuthController extends Controller
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:candidates'],
+            // A1: la carrera es obligatoria para los registros nuevos y debe
+            // seguir activa en el catálogo (las inactivas se conservan solo para
+            // el historial de resultados).
+            'career_id' => [
+                'required',
+                'integer',
+                Rule::exists('careers', 'id')->where('is_active', true),
+            ],
             // Validación por formato sobre un único campo (ver
             // DuiNitCipher::documentType): 9 dígitos si es DUI, 14 si es NIT. No se
             // exige elegir el tipo: se deduce de la longitud del valor normalizado,
@@ -144,6 +157,7 @@ class CandidateAuthController extends Controller
             'email' => $request->email,
             'dui_nit' => $request->dui_nit,
             'password' => Hash::make($request->password),
+            'career_id' => $request->integer('career_id'),
             'age' => $request->age,
             'occupation' => $request->occupation,
             'education_level' => $request->education_level,
