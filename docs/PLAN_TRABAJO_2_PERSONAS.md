@@ -124,9 +124,14 @@ ramas se pueden desarrollar en paralelo y mergear sin conflictos de Git.
 
 ### B.4 (día 3) — C2 Carrera en resultados
 
-- [ ] Mostrar `candidate.career.name` en `TestResultsTable`, `TestResultResource`,
-      `CandidatesTable` y en el PDF individual.
-- [ ] Pruebas: el resultado muestra la carrera del aspirante.
+- [x] `TestResult` guarda la carrera como snapshot (`career_id`) al calcularse en
+      `ResultCalculatorService`; el accessor `career_name` usa el snapshot y, para
+      resultados anteriores, la carrera actual del candidato.
+- [x] Carrera visible en `TestResultsTable`, `TestResultResource`, `CandidatesTable`,
+      `CandidateResource` y en el PDF individual (`reports/raven-result`).
+- [x] Pruebas en `tests/Feature/CareerResultReportsTest.php`: el calculador guarda la
+      carrera, se ve en tabla/detalle de resultados y candidatos, en el informe y en la
+      exportación; fallback para resultados sin snapshot.
 
 ### B.5 (día 3–4) — C3 Reportes individuales y por carrera
 

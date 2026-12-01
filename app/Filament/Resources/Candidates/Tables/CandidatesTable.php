@@ -33,6 +33,11 @@ class CandidatesTable
                     ->sortable()
                     ->weight('bold'),
 
+                TextColumn::make('career.name')
+                    ->label('Carrera')
+                    ->placeholder('-')
+                    ->wrap(),
+
                 TextColumn::make('dui_nit')
                     ->label('DUI/NIT')
                     ->searchable()

@@ -39,6 +39,11 @@ class TestResultsTable
                     ->weight('bold')
                     ->description(fn (TestResult $record) => "ID de Sesión: #{$record->test_session_id}"),
 
+                TextColumn::make('career_name')
+                    ->label('Carrera')
+                    ->placeholder('-')
+                    ->wrap(),
+
                 TextColumn::make('total_score')
                     ->label('Puntaje')
                     ->state(fn (TestResult $record): string => "{$record->total_score} / 60")

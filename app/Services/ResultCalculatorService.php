@@ -55,6 +55,9 @@ class ResultCalculatorService
                 ['test_session_id' => $session->id],
                 [
                     'candidate_id' => $candidate->id,
+                    // Snapshot de la carrera aplicada: si el aspirante cambia de
+                    // carrera después, el resultado histórico conserva la suya.
+                    'career_id' => $candidate->career_id,
                     'series_a_score' => $scores['A'],
                     'series_b_score' => $scores['B'],
                     'series_c_score' => $scores['C'],

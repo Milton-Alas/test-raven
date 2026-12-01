@@ -19,6 +19,7 @@ class TestResult extends Model
     protected $fillable = [
         'test_session_id',
         'candidate_id',
+        'career_id',
         'series_a_score',
         'series_b_score',
         'series_c_score',
@@ -57,6 +58,14 @@ class TestResult extends Model
         return $this->belongsTo(Candidate::class);
     }
 
+    /**
+     * Carrera aplicada al momento de calcular el resultado (snapshot).
+     */
+    public function career()
+    {
+        return $this->belongsTo(Career::class);
+    }
+
     public function calculatedBy()
     {
         return $this->belongsTo(User::class, 'calculated_by');
@@ -74,6 +83,15 @@ class TestResult extends Model
         $minutes = floor($this->total_time_seconds / 60);
         $seconds = $this->total_time_seconds % 60;
         return sprintf('%d:%02d', $minutes, $seconds);
+    }
+
+    /**
+     * Carrera del resultado. Se usa el snapshot guardado al calcular y, para
+     * resultados anteriores a ese campo, la carrera actual del aspirante.
+     */
+    public function getCareerNameAttribute(): ?string
+    {
+        return $this->career?->name ?? $this->candidate?->career?->name;
     }
 
     /**

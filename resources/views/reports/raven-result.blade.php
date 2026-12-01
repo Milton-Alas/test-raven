@@ -363,6 +363,10 @@
                     <div class="info-value">{{ $candidate->age ?? 'N/D' }} años</div>
                 </div>
                 <div class="info-row">
+                    <div class="info-label">Carrera:</div>
+                    <div class="info-value">{{ $result->career_name ?? 'N/D' }}</div>
+                </div>
+                <div class="info-row">
                     <div class="info-label">DUI/NIT:</div>
                     <div class="info-value">{{ $candidate->dui_nit ?? 'N/D' }}</div>
                 </div>

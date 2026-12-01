@@ -107,6 +107,10 @@ class TestResultResource extends Resource
                         ->label('Edad')
                         ->suffix(' años'),
 
+                    TextEntry::make('career_name')
+                        ->label('Carrera')
+                        ->placeholder('-'),
+
                     TextEntry::make('testSession.started_at')
                         ->label('Fecha de Aplicación')
                         ->dateTime('d/m/Y H:i')

@@ -103,6 +103,7 @@ class CandidateResource extends Resource
                     TextEntry::make('email')->label('Email')->copyable()->icon('heroicon-m-envelope'),
                     TextEntry::make('age')->label('Edad'),
                     TextEntry::make('occupation')->label('Ocupación'),
+                    TextEntry::make('career.name')->label('Carrera')->placeholder('-'),
                     TextEntry::make('dui_nit')->label('DUI / NIT')->placeholder('-'),
                     TextEntry::make('id_aspirante')->label('ID de Aspirante')->placeholder('-'),
                 ])->columns(2),
