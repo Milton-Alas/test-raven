@@ -11,6 +11,8 @@ use App\Filament\Resources\TestResults\Pages\ListTestResults;
 use App\Filament\Resources\TestResults\TestResultResource;
 use App\Filament\Resources\TestSeries\TestSeriesResource;
 use App\Filament\Resources\TestSessions\TestSessionResource;
+use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Filament\Resources\Users\UserResource;
 use App\Models\ActivityLog;
 use App\Models\Candidate;
 use App\Models\DiagnosticRange;
@@ -428,5 +430,41 @@ class PanelRolePermissionsTest extends TestCase
         $this->assertTrue(TestResultResource::canEdit($resultado));
         $this->assertTrue(CandidateResource::canExport());
         $this->assertTrue(TestResultResource::canExport());
+    }
+
+    public function test_el_admin_gestiona_encargados_sin_borrarlos_fisicamente(): void
+    {
+        $admin = $this->admin();
+        $evaluador = $this->evaluador();
+
+        $this->autenticarComo($admin);
+
+        $this->get('/admin/users')->assertOk();
+        $this->assertTrue(UserResource::canCreate());
+        $this->assertTrue(UserResource::canEdit($evaluador));
+        $this->assertFalse(UserResource::canDelete($evaluador));
+        $this->assertFalse(UserResource::canDeleteAny());
+
+        // El propio admin no puede desactivarse a sí mismo.
+        Livewire::test(ListUsers::class)
+            ->assertActionDisabled(TestAction::make('deactivate')->table($admin))
+            ->callAction(TestAction::make('deactivate')->table($evaluador))
+            ->assertHasNoActionErrors();
+
+        $this->assertFalse($evaluador->fresh()->is_active);
+
+        // Desactivar NO borra: la cuenta y su rastro se conservan.
+        $this->assertDatabaseHas('users', ['id' => $evaluador->id]);
+
+        Livewire::test(ListUsers::class)
+            ->assertActionVisible(TestAction::make('activate')->table($evaluador))
+            ->callAction(TestAction::make('activate')->table($evaluador))
+            ->assertHasNoActionErrors();
+
+        $this->assertTrue($evaluador->fresh()->is_active);
+
+        Livewire::test(ListUsers::class)
+            ->assertActionDoesNotExist(TestAction::make('delete')->table($evaluador))
+            ->assertActionDoesNotExist(TestAction::make('delete')->table()->bulk());
     }
 }

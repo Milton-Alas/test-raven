@@ -53,8 +53,9 @@ ramas se pueden desarrollar en paralelo y mergear sin conflictos de Git.
       `birth_date`; relación `career()`; accessor `is_minor` (o método de cálculo).
 - [x] `database/seeders/CareerSeeder.php` con las 19 carreras y códigos oficiales recibidos;
       se llama desde `DatabaseSeeder`.
-- [ ] Pruebas automatizadas de migración, relación `career()` y cálculo de `isMinor()`.
-      La ejecución de `migrate:fresh --seed` en MySQL de desarrollo terminó correctamente.
+- [x] Pruebas automatizadas de migración, relación `career()`, cálculo de `isMinor()` y seeder
+      del catálogo en `tests/Feature/CareerResourceTest.php`. La ejecución de
+      `migrate:fresh --seed` en MySQL de desarrollo terminó correctamente.
 
 ### A.2 (día 1–2) — B1 Gestión de carreras con borrado lógico
 
@@ -63,7 +64,8 @@ ramas se pueden desarrollar en paralelo y mergear sin conflictos de Git.
 - [x] Agregar, corregir nombre y cambiar estado (`is_active`). Las acciones de activar o
       desactivar abren confirmación; "Eliminar" **desactiva** (no borra) y se oculta el
       borrado físico. El estado no se cambia desde el formulario de edición.
-- [ ] Pruebas automatizadas de CRUD, activación/desactivación y permisos por rol.
+- [x] Pruebas automatizadas de CRUD, activación/desactivación y permisos por rol en
+      `tests/Feature/CareerResourceTest.php`.
 
 ### A.3 (día 2) — B2 Gestión de encargados con rol `evaluador`
 
@@ -76,8 +78,9 @@ ramas se pueden desarrollar en paralelo y mergear sin conflictos de Git.
 - [x] Para retirar un encargado, desactivar `is_active` y conservar la cuenta/auditoría;
       pedir confirmación en un modal y ocultar el borrado físico individual y masivo.
       Un usuario no puede desactivar su propia cuenta.
-- [ ] Pruebas automatizadas: admin puede gestionar evaluadores, reporter/evaluador no pueden administrar
-      usuarios y un evaluador inactivo no puede entrar al panel.
+- [x] Pruebas automatizadas: admin puede gestionar evaluadores, reporter/evaluador no pueden
+      administrar usuarios y un evaluador inactivo no puede entrar al panel
+      (`tests/Feature/CareerResourceTest.php` y `tests/Feature/PanelRolePermissionsTest.php`).
 
 ## 3. Persona B — Registro, aptitud y reportes (A1, A2, C1, C2, C3)
 
