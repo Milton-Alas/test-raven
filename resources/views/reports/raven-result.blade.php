@@ -329,6 +329,9 @@
     @php
         $candidate = $result->candidate;
         $session = $result->testSession;
+        // Los menores de edad se identifican con el ID de aspirante, no con DUI/NIT.
+        $identificacionMenor = $candidate->isMinor() === true
+            || ($candidate->dui_nit === null && $candidate->id_aspirante !== null);
         // El informe usa el baremo vigente (UES 2026). Sin filtrar por
         // norm_group, con ambos baremos cargados se tomaría la interpretación de
         // Montevideo (fila más antigua) en lugar de la de la UES.
@@ -366,10 +369,17 @@
                     <div class="info-label">Carrera:</div>
                     <div class="info-value">{{ $result->career_name ?? 'N/D' }}</div>
                 </div>
+                @if($identificacionMenor)
+                <div class="info-row">
+                    <div class="info-label">ID de Aspirante:</div>
+                    <div class="info-value">{{ $candidate->id_aspirante ?? 'N/D' }}</div>
+                </div>
+                @else
                 <div class="info-row">
                     <div class="info-label">DUI/NIT:</div>
                     <div class="info-value">{{ $candidate->dui_nit ?? 'N/D' }}</div>
                 </div>
+                @endif
                 <div class="info-row">
                     <div class="info-label">Correo:</div>
                     <div class="info-value">{{ $candidate->email ?? 'N/D' }}</div>

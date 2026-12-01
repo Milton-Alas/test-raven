@@ -154,7 +154,36 @@ class CareerResultReportsTest extends TestCase
 
         $this->view('reports.raven-result', ['result' => $result])
             ->assertSee('Carrera:')
-            ->assertSee('Licenciatura en Filosofía');
+            ->assertSee('Licenciatura en Filosofía')
+            ->assertSee('DUI/NIT:');
+    }
+
+    public function test_el_informe_de_un_menor_muestra_su_id_aspirante_en_lugar_de_dui_nit(): void
+    {
+        $career = $this->carrera();
+
+        $menor = Candidate::create([
+            'name' => 'Menor Informe',
+            'email' => 'menor.informe@example.test',
+            'dui_nit' => null,
+            'id_aspirante' => 'ASP-PDF-001',
+            'birth_date' => now()->subYears(16)->toDateString(),
+            'password' => 'clave-123456',
+            'age' => 16,
+            'occupation' => 'Estudiante',
+            'education_level' => 'Bachillerato',
+            'career_id' => $career->id,
+            'is_active' => true,
+            'test_completed' => true,
+            'test_completed_at' => now(),
+        ]);
+
+        $result = $this->resultado($menor, $this->sesion($menor), $career->id);
+
+        $this->view('reports.raven-result', ['result' => $result])
+            ->assertSee('ID de Aspirante:')
+            ->assertSee('ASP-PDF-001')
+            ->assertDontSee('DUI/NIT:');
     }
 
     public function test_un_resultado_sin_snapshot_usa_la_carrera_del_candidato(): void
