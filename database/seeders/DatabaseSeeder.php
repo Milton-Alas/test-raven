@@ -42,6 +42,7 @@ class DatabaseSeeder extends Seeder
             PercentileTableUESSeeder::class,
             DiagnosticRangeSeeder::class,
             DiscrepancyPatternSeeder::class,
+            CareerSeeder::class,
         ]);
     }
 }

@@ -106,7 +106,7 @@ class User extends Authenticatable implements FilamentUser
         return [
             self::ROLE_ADMIN => 'Admin',
             self::ROLE_REPORTER => 'Reporter',
-            self::ROLE_EVALUADOR => 'Evaluador',
+            self::ROLE_EVALUADOR => 'Encargado de la prueba (Evaluador)',
         ];
     }
 

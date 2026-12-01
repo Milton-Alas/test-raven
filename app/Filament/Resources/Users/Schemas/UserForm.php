@@ -7,7 +7,6 @@ use Filament\Schemas\Components\Section;
 use Filament\Forms\Components\Select;
 use Filament\Schemas\Schema;
 use App\Models\User;
-use Filament\Forms\Components\Toggle;
 
 class UserForm
 {
@@ -38,10 +37,6 @@ class UserForm
                     ->native(false)
                     ->columnSpan(1),
 
-                Toggle::make('is_active')
-                    ->label('Activo')
-                    ->default(true)
-                    ->columnSpan(1),
             ])
             ->columns(2),
 

@@ -2,19 +2,17 @@
 
 namespace App\Filament\Resources\Users\Tables;
 
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Tables\Table;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
-use Illuminate\Database\Eloquent\Builder;
 use App\Models\User;
-use Illuminate\Support\Facades\Auth;
+use Filament\Actions\Action;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Actions\EditAction;
-use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
+use Illuminate\Support\Facades\Auth;
+use Filament\Notifications\Notification;
 
 
 
@@ -60,20 +58,6 @@ class UsersTable
                         default => 'gray',
                     }),
 
-                TextColumn::make('activity_status')
-                    ->label('Estado de Actividad')
-                    ->state(function (User $record): string {
-                        if (!$record->last_login_at) return 'Inactivo';
-                        return $record->last_login_at->diffInDays(now()) > 30 ? 'Ausente' : 'Activo';
-                    })
-                    ->badge()
-                    ->color(function (User $record): string {
-                        if (!$record->last_login_at) return 'gray';
-                        $days = $record->last_login_at->diffInDays(now());
-                        if ($days > 30) return 'warning';
-                        return 'success';
-                    }),
-
                 IconColumn::make('is_active')
                     ->label('Activo')
                     ->boolean()
@@ -105,17 +89,42 @@ class UsersTable
 
             ])
             ->actions([
-            
                 ViewAction::make(),
-                EditAction::make(),
-                DeleteAction::make()
-                    // Evita que el usuario se borre a sí mismo
-                    ->disabled(fn ($record) => $record->id === Auth::id()),
+                EditAction::make()
+                    ->disabled(fn (User $record): bool => $record->id === Auth::id()),
+                Action::make('deactivate')
+                    ->label('Desactivar')
+                    ->icon('heroicon-o-x-circle')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->modalHeading('Desactivar usuario')
+                    ->modalDescription('El usuario perderá acceso al panel. Su cuenta y su historial se conservarán.')
+                    ->modalSubmitActionLabel('Desactivar usuario')
+                    ->visible(fn (User $record): bool => $record->is_active)
+                    ->disabled(fn (User $record): bool => $record->id === Auth::id())
+                    ->action(function (User $record): void {
+                        abort_unless(Auth::user()?->role === User::ROLE_ADMIN, 403);
+                        abort_if($record->id === Auth::id(), 403, 'No puedes desactivar tu propia cuenta.');
+
+                        $record->update(['is_active' => false]);
+                        Notification::make()->title('Usuario desactivado')->success()->send();
+                    }),
+                Action::make('activate')
+                    ->label('Activar')
+                    ->icon('heroicon-o-check-circle')
+                    ->color('success')
+                    ->requiresConfirmation()
+                    ->modalHeading('Activar usuario')
+                    ->modalDescription('El usuario volverá a tener acceso al panel.')
+                    ->modalSubmitActionLabel('Activar usuario')
+                    ->visible(fn (User $record): bool => ! $record->is_active)
+                    ->action(function (User $record): void {
+                        abort_unless(Auth::user()?->role === User::ROLE_ADMIN, 403);
+
+                        $record->update(['is_active' => true]);
+                        Notification::make()->title('Usuario activado')->success()->send();
+                    }),
             ])
-            ->bulkActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                ]),
-            ]);
+            ->bulkActions([]);
     }
 }

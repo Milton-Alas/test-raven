@@ -34,49 +34,49 @@ ramas se pueden desarrollar en paralelo y mergear sin conflictos de Git.
 
 ### A.1 (día 1, primera en entrar) — Migraciones, modelos y seeders
 
-- [ ] Migración `create_careers_table`: `id` numérico autoincremental como PK (`$table->id()`),
+- [x] Migración `create_careers_table`: `id` numérico autoincremental como PK (`$table->id()`),
       `name` (único), `is_active` (default `true`), `timestamps`.
-- [ ] Migración sobre `candidates`:
+- [x] Migración sobre `candidates`:
       - `career_id` nullable para conservar registros históricos + FK a `careers`
         con borrado restringido; índice. El registro nuevo sí exige carrera.
       - `id_aspirante` nullable, único (identificador numérico aceptado para menores).
       - `birth_date` nullable (para calcular la edad/menoría en A2).
       - `dui_nit` pasa a **nullable** (los menores no lo tienen).
-- [ ] Migración sobre `test_results`: agregar `norm_group`; los resultados existentes se
+- [x] Migración sobre `test_results`: agregar `norm_group`; los resultados existentes se
       deben etiquetar con la norma con que realmente se calcularon (los resultados antiguos
       de Montevideo pueden quedar con `montevideo`). Persona B guardará `ues_2026` en cada
       resultado nuevo calculado con el baremo UES. Si hay resultados calculados con UES antes
       de agregar este campo, identificarlos y etiquetarlos antes de fijar un default global.
-- [ ] `app/Models/Career.php` (`HasFactory`, `is_active` cast, scope `active()`,
+- [x] `app/Models/Career.php` (`HasFactory`, `is_active` cast, scope `active()`,
       relación `candidates()`).
-- [ ] `app/Models/Candidate.php`: agregar a `$fillable` `career_id`, `id_aspirante`,
+- [x] `app/Models/Candidate.php`: agregar a `$fillable` `career_id`, `id_aspirante`,
       `birth_date`; relación `career()`; accessor `is_minor` (o método de cálculo).
-- [ ] `database/seeders/CareerSeeder.php` solo si el equipo entrega un catálogo inicial
-      oficial; no inventar carreras. Las carreras también se podrán crear desde el panel.
-- [ ] Pruebas: migración crea columnas, seeder carga carreras, `career()` y `is_minor`
-      funcionan.
+- [x] `database/seeders/CareerSeeder.php` con las 19 carreras y códigos oficiales recibidos;
+      se llama desde `DatabaseSeeder`.
+- [ ] Pruebas automatizadas de migración, relación `career()` y cálculo de `isMinor()`.
+      La ejecución de `migrate:fresh --seed` en MySQL de desarrollo terminó correctamente.
 
 ### A.2 (día 1–2) — B1 Gestión de carreras con borrado lógico
 
-- [ ] `app/Filament/Resources/Careers/CareerResource.php` + `Tables/CareersTable.php` +
+- [x] `app/Filament/Resources/Careers/CareerResource.php` + `Tables/CareersTable.php` +
       `Schemas/CareerForm.php` + páginas.
-- [ ] Agregar, corregir nombre y cambiar estado (`is_active`). El botón "Eliminar"
-      **desactiva** (no borra): la acción de borrado lógico cambia `is_active = false`
-      (y se oculta la acción de delete real).
-- [ ] Pruebas: CRUD, "eliminar" deja el registro inactivo, las inactivas no aparecen en
-      el formulario de registro (scope `active()`).
+- [x] Agregar, corregir nombre y cambiar estado (`is_active`). Las acciones de activar o
+      desactivar abren confirmación; "Eliminar" **desactiva** (no borra) y se oculta el
+      borrado físico. El estado no se cambia desde el formulario de edición.
+- [ ] Pruebas automatizadas de CRUD, activación/desactivación y permisos por rol.
 
 ### A.3 (día 2) — B2 Gestión de encargados con rol `evaluador`
 
 - [x] Decisión confirmada: reutilizar las cuentas existentes `users` con rol `evaluador`;
       no crear tabla `encargados` ni otro rol.
-- [ ] Ajustar `UserResource`, `UserForm` y `UsersTable` para que el administrador pueda
+- [x] Ajustar `UserResource`, `UserForm` y `UsersTable` para que el administrador pueda
       localizar y gestionar claramente las cuentas `evaluador` (crear, editar, cambiar
       estado). Solo `admin` administra estas cuentas; `evaluador` sigue en consulta según
       la matriz existente.
-- [ ] Para retirar un encargado, desactivar `is_active` y conservar la cuenta/auditoría;
-      ocultar borrado físico individual y masivo para estas cuentas.
-- [ ] Pruebas: admin puede gestionar evaluadores, reporter/evaluador no pueden administrar
+- [x] Para retirar un encargado, desactivar `is_active` y conservar la cuenta/auditoría;
+      pedir confirmación en un modal y ocultar el borrado físico individual y masivo.
+      Un usuario no puede desactivar su propia cuenta.
+- [ ] Pruebas automatizadas: admin puede gestionar evaluadores, reporter/evaluador no pueden administrar
       usuarios y un evaluador inactivo no puede entrar al panel.
 
 ## 3. Persona B — Registro, aptitud y reportes (A1, A2, C1, C2, C3)

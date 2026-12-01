@@ -27,7 +27,7 @@ class UserResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'Usuario';
     
-    protected static ?string $navigationLabel = 'Usuarios';
+    protected static ?string $navigationLabel = 'Usuarios y encargados';
     
     protected static ?string $modelLabel = 'Usuario';
     
@@ -51,12 +51,12 @@ class UserResource extends Resource
 
     public static function canDelete(Model $record): bool
     {
-        return Auth::user()?->role === 'admin';
+        return false;
     }
 
     public static function canDeleteAny(): bool
     {
-        return Auth::user()?->role === 'admin';
+        return false;
     }
 
     public static function form(Schema $schema): Schema

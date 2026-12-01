@@ -20,6 +20,9 @@ class Candidate extends Authenticatable
         'name',
         'email',
         'dui_nit', // Añadido para asignación masiva
+        'career_id',
+        'id_aspirante',
+        'birth_date',
         'password',
         'age',
         'occupation',
@@ -44,6 +47,7 @@ class Candidate extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'test_completed' => 'boolean',
+            'birth_date' => 'date',
             'test_started_at' => 'datetime',
             'test_completed_at' => 'datetime',
             'is_active' => 'boolean',
@@ -114,6 +118,16 @@ class Candidate extends Authenticatable
     public function latestTestResult()
     {
         return $this->hasOne(TestResult::class)->latestOfMany();
+    }
+
+    public function career()
+    {
+        return $this->belongsTo(Career::class);
+    }
+
+    public function isMinor(): ?bool
+    {
+        return $this->birth_date === null ? null : $this->birth_date->age < 18;
     }
 
     // Accessors
