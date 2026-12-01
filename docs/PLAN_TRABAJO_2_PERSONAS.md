@@ -163,24 +163,19 @@ evita duplicar esas reglas en otra pantalla.
 
 ### B.6 (antes del cierre) — Trazabilidad y pruebas de normas
 
-- [ ] Persona A agrega una migración correctiva para actualizar a `ues_2026` los resultados
-      existentes y establecer `ues_2026` como default de `test_results.norm_group`. La
-      migración inicial ya se aplicó en desarrollo con default `montevideo`, por lo que no se
-      debe limitar el ajuste a editar aquella migración.
-- [ ] `app/Services/ResultCalculatorService.php`: para todos los cálculos nuevos, usar
-      `ues_2026` por defecto tanto al buscar percentil como rango diagnóstico y guardar ese
-      `norm_group` en `TestResult`.
-- [ ] PDF individual: resolver la interpretación con el `norm_group` y el percentil del
-      resultado; no con el baremo seleccionado por defecto ni solo con `range_number`.
-- [ ] Widgets `DiagnosticDistributionWidget` y `ResultsChartWidget`: empezar en UES,
-      filtrar filas, conteos y denominador por el mismo `norm_group`; representar los
-      subrangos por intervalo de percentil para no combinar II+/II o IV/IV- bajo una etiqueta.
-      Si se selecciona Montevideo, no mezclar sus rangos con resultados UES; actualmente el
-      equipo confirma que no hay resultados históricos Montevideo.
-- [ ] Pruebas: los resultados existentes quedan etiquetados `ues_2026`; un cálculo nuevo sin
-      norma explícita produce resultado `ues_2026`; el PDF y los widgets usan la norma guardada
-      sin mezclar conteos, intervalos ni porcentajes. Probar consultas Montevideo con registros
-      de prueba aislados, sin suponer que existen resultados Montevideo en la base actual.
+- [x] Migración correctiva `2026_12_01_000000_update_norm_group_for_ues_results.php`:
+      los resultados existentes pasan a `ues_2026` y la columna queda con default
+      `ues_2026` (no se editó la migración ya aplicada).
+- [x] `app/Services/ResultCalculatorService.php`: los cálculos nuevos usan `ues_2026`
+      para percentil y rango diagnóstico, y guardan ese `norm_group` en `TestResult`.
+- [x] PDF individual: la interpretación se resuelve con el `norm_group` y el percentil del
+      resultado (fallback al `range_number`); se muestra el Baremo en el encabezado y el pie.
+- [x] Widgets `DiagnosticDistributionWidget` y `ResultsChartWidget`: cuentan solo resultados
+      válidos de la misma norma y por intervalo de percentil, de modo que II+/II y IV/IV-
+      quedan separados; el denominador del porcentaje también se filtra por la norma.
+- [x] Pruebas en `tests/Feature/ResultNormGroupTest.php`: default de la base `ues_2026`,
+      cálculo nuevo `ues_2026`, interpretación UES/Montevideo en el PDF y widgets sin
+      mezclar conteos ni porcentajes (con registros Montevideo aislados de prueba).
 
 ## 4. Dependencias y calendario sugerido
 

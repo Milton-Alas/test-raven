@@ -29,6 +29,7 @@ class TestResult extends Model
         'percentile',
         'diagnostic_range',
         'diagnostic_label',
+        'norm_group',
         'is_valid',
         'validity_notes',
         'score_distribution',

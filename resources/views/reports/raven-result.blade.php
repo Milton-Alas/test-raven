@@ -345,13 +345,27 @@
         // Los menores de edad se identifican con el ID de aspirante, no con DUI/NIT.
         $identificacionMenor = $candidate->isMinor() === true
             || ($candidate->dui_nit === null && $candidate->id_aspirante !== null);
-        // El informe usa el baremo vigente (UES 2026). Sin filtrar por
-        // norm_group, con ambos baremos cargados se tomaría la interpretación de
-        // Montevideo (fila más antigua) en lugar de la de la UES.
-        $interpretation = \App\Models\DiagnosticRange::query()
-            ->where('norm_group', \App\Support\NormGroup::default())
-            ->where('range_number', $result->diagnostic_range)
-            ->value('interpretation');
+        // B.6: el informe interpreta con la norma y el percentil con los que se
+        // calculó el resultado, no con el baremo vigente por defecto.
+        $normGroup = $result->norm_group ?: \App\Support\NormGroup::default();
+
+        $rangoInterpretacion = null;
+
+        if ($result->percentile !== null) {
+            $rangoInterpretacion = \App\Models\DiagnosticRange::query()
+                ->forPercentile((int) $result->percentile)
+                ->forNormGroup($normGroup)
+                ->first();
+        }
+
+        if ($rangoInterpretacion === null) {
+            $rangoInterpretacion = \App\Models\DiagnosticRange::query()
+                ->forNormGroup($normGroup)
+                ->where('range_number', $result->diagnostic_range)
+                ->first();
+        }
+
+        $interpretation = $rangoInterpretacion?->interpretation;
     @endphp
 
     <div class="page">
@@ -381,6 +395,10 @@
                 <div class="info-row">
                     <div class="info-label">Carrera:</div>
                     <div class="info-value">{{ $result->career_name ?? 'N/D' }}</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Baremo:</div>
+                    <div class="info-value">{{ \App\Support\NormGroup::label($normGroup) }}</div>
                 </div>
                 @if($identificacionMenor)
                 <div class="info-row">
@@ -493,7 +511,7 @@
         <!-- Footer -->
         <div class="footer">
             <p><strong>Informe generado el {{ now()->format('d/m/Y H:i') }}</strong></p>
-            <p>Normas de Montevideo | Test de Matrices Progresivas de Raven - Escala General</p>
+            <p>Baremo {{ \App\Support\NormGroup::label($normGroup) }} | Test de Matrices Progresivas de Raven - Escala General</p>
             <p style="font-size: 8pt; margin-top: 8px; color: #999;">
                 Este informe es confidencial y debe ser interpretado por un profesional calificado.
             </p>

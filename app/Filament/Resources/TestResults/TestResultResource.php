@@ -111,6 +111,11 @@ class TestResultResource extends Resource
                         ->label('Carrera')
                         ->placeholder('-'),
 
+                    TextEntry::make('norm_group')
+                        ->label('Baremo')
+                        ->badge()
+                        ->formatStateUsing(fn (?string $state): string => $state ? \App\Support\NormGroup::label($state) : '-'),
+
                     TextEntry::make('testSession.started_at')
                         ->label('Fecha de Aplicación')
                         ->dateTime('d/m/Y H:i')

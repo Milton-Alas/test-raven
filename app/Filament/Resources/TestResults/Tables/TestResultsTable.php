@@ -6,6 +6,7 @@ use App\Filament\Resources\TestResults\TestResultResource;
 use App\Models\Career;
 use App\Models\TestResult;
 use App\Services\ActivityLogService;
+use App\Support\NormGroup;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -45,6 +46,12 @@ class TestResultsTable
                     ->label('Carrera')
                     ->placeholder('-')
                     ->wrap(),
+
+                TextColumn::make('norm_group')
+                    ->label('Baremo')
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => $state ? NormGroup::label($state) : '-')
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('total_score')
                     ->label('Puntaje')

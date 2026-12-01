@@ -32,16 +32,13 @@ class ResultsChartWidget extends ChartWidget
 
     protected function getData(): array
     {
-        // Un solo registro por número de rango (I–V): el resultado guarda el
-        // número, no el sub-rango (II+/II, IV+/IV), así que contar por registro
-        // repetiría los mismos candidatos.
-        $ranges = DiagnosticRange::forNormGroup($this->normGroup())
-            ->orderBy('range_number')
-            ->orderByDesc('percentile_min')
-            ->get()
-            ->unique('range_number')
-            ->sortBy('range_number')
-            ->values();
+        $normGroup = $this->normGroup();
+
+        // B.6: cada rango del baremo (incluidos los sub-rangos II+/II, IV+/IV-)
+        // se cuenta por su intervalo de percentil dentro de la MISMA norma.
+        $ranges = DiagnosticRange::forNormGroup($normGroup)
+            ->orderBy('percentile_min', 'desc')
+            ->get();
 
         $data = [];
         $labels = [];
@@ -53,12 +50,19 @@ class ResultsChartWidget extends ChartWidget
             '#F59E0B', // Amarillo (Medio)
             '#F97316', // Naranja (Medio Inferior)
             '#EF4444', // Rojo (Deficiente/Inferior)
+            '#8B5CF6',
+            '#EC4899',
+            '#14B8A6',
+            '#6366F1',
         ];
 
         foreach ($ranges as $index => $range) {
-            // Contamos los resultados válidos que caen en este rango específico
+            // Solo los resultados válidos de la misma norma y con percentil
+            // dentro del intervalo del rango.
             $count = TestResult::where('is_valid', true)
-                ->where('diagnostic_range', $range->range_number)
+                ->where('norm_group', $normGroup)
+                ->whereNotNull('percentile')
+                ->whereBetween('percentile', [$range->percentile_min, $range->percentile_max])
                 ->count();
 
             $labels[] = "Rango {$range->range_label} ({$range->diagnostic_label})";
