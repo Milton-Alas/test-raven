@@ -88,19 +88,6 @@
                                     @error('email') <div class="invalid-feedback">{{ $message }}</div> @enderror
                                 </div>
 
-                                <div class="col-md-6" id="dui_nit_field">
-                                    <label for="dui_nit" class="form-label">DUI o NIT</label>
-                                    <div class="input-group has-validation">
-                                        <input id="dui_nit" type="text" name="dui_nit" value="{{ old('dui_nit') }}" required 
-                                            class="form-control form-control-lg @error('dui_nit') is-invalid @enderror" 
-                                            placeholder="DUI o NIT"
-                                            autocomplete="off">
-                                        <div class="invalid-feedback" id="dui_nit_feedback">
-                                            @error('dui_nit') {{ $message }} @else Ingresa un DUI válido (9 dígitos) o NIT (14 dígitos). @enderror
-                                        </div>
-                                    </div>
-                                </div>
-
                                 <div class="col-md-6">
                                     <label for="birth_date" class="form-label">Fecha de Nacimiento</label>
                                     <div class="input-group has-validation">
@@ -111,6 +98,19 @@
                                             class="form-control form-control-lg @error('birth_date') is-invalid @enderror">
                                         <div class="invalid-feedback">
                                             @error('birth_date') {{ $message }} @else Ingresa tu fecha de nacimiento. @enderror
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6" id="dui_nit_field">
+                                    <label for="dui_nit" class="form-label">DUI o NIT</label>
+                                    <div class="input-group has-validation">
+                                        <input id="dui_nit" type="text" name="dui_nit" value="{{ old('dui_nit') }}" required 
+                                            class="form-control form-control-lg @error('dui_nit') is-invalid @enderror" 
+                                            placeholder="DUI o NIT"
+                                            autocomplete="off">
+                                        <div class="invalid-feedback" id="dui_nit_feedback">
+                                            @error('dui_nit') {{ $message }} @else Ingresa un DUI válido (9 dígitos) o NIT (14 dígitos). @enderror
                                         </div>
                                     </div>
                                 </div>
