@@ -88,3 +88,16 @@
 .form-control.is-invalid ~ .btn-password-toggle {
     border-color: #dc3545 !important;
 }
+
+/* Oculta el botón nativo de revelar contraseña en Edge / IE */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+    display: none;
+}
+
+/* Oculta el ícono de autocompletado/llave en Safari y algunos navegadores WebKit */
+input[type="password"]::-webkit-credentials-auto-fill-button {
+    visibility: hidden;
+    display: none !important;
+    pointer-events: none;
+}
