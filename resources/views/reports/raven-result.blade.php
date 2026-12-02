@@ -510,7 +510,7 @@
 
         <!-- Footer -->
         <div class="footer">
-            <p><strong>Informe generado el {{ now()->format('d/m/Y H:i') }}</strong></p>
+            <p><strong>Informe generado el {{ now('America/El_Salvador')->format('d/m/Y H:i') }}</strong></p>
             <p>Baremo {{ \App\Support\NormGroup::label($normGroup) }} | Test de Matrices Progresivas de Raven - Escala General</p>
             <p style="font-size: 8pt; margin-top: 8px; color: #999;">
                 Este informe es confidencial y debe ser interpretado por un profesional calificado.

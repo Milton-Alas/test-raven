@@ -210,7 +210,7 @@
     @endforelse
 
     <div class="footer">
-        <p><strong>Informe generado el {{ now()->format('d/m/Y H:i') }}</strong></p>
+        <p><strong>Informe generado el {{ now('America/El_Salvador')->format('d/m/Y H:i') }}</strong></p>
         <p>Baremo UES 2026 · Test de Matrices Progresivas de Raven — Escala General.</p>
     </div>
 </body>
