@@ -93,8 +93,8 @@
                                     <div class="input-group has-validation">
                                         <input id="birth_date" type="date" name="birth_date"
                                             value="{{ old('birth_date') }}" required
-                                            max="{{ now()->subYears(10)->toDateString() }}"
-                                            min="{{ now()->subYears(100)->toDateString() }}"
+                                            max="{{ now()->subYears(12)->toDateString() }}"
+                                            min="{{ now()->subYears(70)->toDateString() }}"
                                             class="form-control form-control-lg @error('birth_date') is-invalid @enderror">
                                         <div class="invalid-feedback">
                                             @error('birth_date') {{ $message }} @else Ingresa tu fecha de nacimiento. @enderror
